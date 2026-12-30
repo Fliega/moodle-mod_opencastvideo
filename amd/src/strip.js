@@ -101,7 +101,7 @@ export default class Strip {
             return;
         }
         this.buttons = this.page.data.chapters.map((chapter) => {
-            const button = make('button', {type: 'button', 'class': 'ocv-chapter'}, [
+            const button = make('button', {type: 'button', 'class': 'ocv-chapter', title: chapter.title}, [
                 make('span', {'class': 'ocv-time', text: clock(chapter.seconds)}),
                 make('span', {text: chapter.title}),
             ]);

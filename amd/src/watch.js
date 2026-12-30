@@ -142,7 +142,12 @@ class Page {
         poster.classList.add('ocv-busy');
         try {
             await this.player.play(time);
+            const focused = poster.contains(document.activeElement);
             poster.hidden = true;
+            if (focused) {
+                // The button is gone. Who uses the keyboard goes on with the buttons of the player.
+                this.player.focus();
+            }
         } catch (error) {
             if (error.name === 'NotAllowedError') {
                 // The browser wants another click. The player is loaded now and has its own button.

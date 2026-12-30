@@ -704,6 +704,7 @@
 .ocv-chapter {
     flex: 0 0 auto;
     display: grid;
+    align-content: start;
     gap: 0.3rem;
     justify-items: start;
     max-width: 14rem;
@@ -714,6 +715,16 @@
     font-size: 0.9rem;
     color: var(--ocv-text);
     background: var(--ocv-bg);
+}
+
+/* Long names end after a few lines. The whole name is in the title and on the page of the video. */
+.ocv-chapter > :last-child,
+.ocv-videocard h2 a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .ocv-chapter:hover,
@@ -1889,7 +1900,7 @@
         position: sticky;
         top: 3.75rem;
         z-index: 10;
-        margin-inline: -0.75rem;
+        margin-inline: -0.5rem;
         border-radius: 0;
     }
 

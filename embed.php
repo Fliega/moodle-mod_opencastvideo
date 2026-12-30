@@ -42,6 +42,12 @@ $PAGE->set_url($activity->url('embed', $eventid !== '' ? ['e' => $eventid] : [])
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title($activity->name());
 $PAGE->add_body_class('ocv-embedpage');
+// Only the video: the page around it has its own heading and navigation.
+$PAGE->activityheader->disable();
+if (method_exists($PAGE, 'set_show_navigation_footer')) {
+    // Moodle 5.3 and later.
+    $PAGE->set_show_navigation_footer(false);
+}
 
 $output = $PAGE->get_renderer('mod_opencastvideo');
 $data = (new \mod_opencastvideo\output\watch($activity, $event, (int) $USER->id, $time))->export_for_template($output);

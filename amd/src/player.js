@@ -187,6 +187,13 @@ export default class Player {
     }
 
     /**
+     * Moves the focus to the first button of the control bar.
+     */
+    focus() {
+        this.element.querySelector('button[tabindex="0"]')?.focus();
+    }
+
+    /**
      * Loads the player at the first use.
      *
      * @returns {Promise}
@@ -208,12 +215,12 @@ export default class Player {
             plugins,
         });
         this.paella = paella;
-        // The English texts of the player have the Spanish word here.
-        paella.addDictionary('en', {Pause: 'Pause'});
         paella.addCustomPluginIcon('es.upv.paella.backwardButtonPlugin', 'backwardIcon', skipIcon(true));
         paella.addCustomPluginIcon('es.upv.paella.forwardButtonPlugin', 'forwardIcon', skipIcon(false));
         try {
             await paella.loadManifest();
+            // The English texts of the player have the Spanish word here. They are loaded with the manifest.
+            paella.addDictionary('en', {Pause: 'Pause'});
             await paella.loadPlayer();
             await this.describeControls();
         } catch (error) {
