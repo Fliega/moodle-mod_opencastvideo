@@ -23,7 +23,7 @@
  */
 
 import Config from 'core/config';
-import {exception as showException, deleteCancelPromise} from 'core/notification';
+import {deleteCancelPromise} from 'core/notification';
 import {clock, fill, icon, make, texts} from 'mod_opencastvideo/util';
 
 const KEYS = [
@@ -132,7 +132,7 @@ class Notes {
             this.page.toast(message);
             return true;
         } catch (error) {
-            showException(error);
+            this.page.fail(error);
             return false;
         }
     }
@@ -198,7 +198,7 @@ class Notes {
                 this.notes = this.notes.filter((one) => one.id !== note.id);
                 this.show();
             } catch (error) {
-                showException(error);
+                this.page.fail(error);
             }
         });
         return element;

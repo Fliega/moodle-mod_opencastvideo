@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {exception as showException, deleteCancelPromise} from 'core/notification';
+import {deleteCancelPromise} from 'core/notification';
 import {clock, icon, make, texts} from 'mod_opencastvideo/util';
 
 const KEYS = [
@@ -102,7 +102,7 @@ class Questions {
             this.show();
             return true;
         } catch (error) {
-            showException(error);
+            this.page.fail(error);
             return false;
         }
     }

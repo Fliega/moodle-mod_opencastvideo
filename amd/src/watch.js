@@ -27,7 +27,7 @@ import Pending from 'core/pending';
 import Player from 'mod_opencastvideo/player';
 import Progress from 'mod_opencastvideo/progress';
 import Strip from 'mod_opencastvideo/strip';
-import {call} from 'mod_opencastvideo/repository';
+import {call, LOGGEDOUT} from 'mod_opencastvideo/repository';
 import {init as initPanel} from 'mod_opencastvideo/panel';
 import {init as initPolls} from 'mod_opencastvideo/polls';
 import {clock, copy, fill, icon, make, remember, texts} from 'mod_opencastvideo/util';
@@ -37,7 +37,8 @@ const PAUSE = 15000;
 
 const KEYS = [
     'resumefrom', 'startover', 'skipped', 'linkcopied', 'error_play', 'tryagain', 'momentadded', 'momentremoved',
-    'upnext', 'playnext', 'watchagain', 'finishedvideo', 'notsaved', 'goalreached', 'listening',
+    'upnext', 'playnext', 'watchagain', 'finishedvideo', 'notsaved', 'savedagain', 'loggedout',
+    'textloggedout', 'textnotsaved', 'goalreached', 'listening',
 ];
 
 /**
@@ -101,7 +102,20 @@ class Page {
         toast.textContent = text;
         toast.classList.add('ocv-shown');
         window.clearTimeout(this.toastTimer);
-        this.toastTimer = window.setTimeout(() => toast.classList.remove('ocv-shown'), 3500);
+        this.toastTimer = window.setTimeout(() => toast.classList.remove('ocv-shown'), Math.max(3500, 80 * text.length));
+    }
+
+    /**
+     * Tells that something was not saved. Without a connection Moodle can load neither its dialogue nor a text.
+     *
+     * @param {Error} error
+     */
+    fail(error) {
+        if (error.errorcode && !LOGGEDOUT.includes(error.errorcode)) {
+            showException(error);
+            return;
+        }
+        this.toast(error.errorcode ? this.strings.textloggedout : this.strings.textnotsaved);
     }
 
     /**

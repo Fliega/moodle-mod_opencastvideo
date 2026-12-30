@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {saveProgress} from 'mod_opencastvideo/repository';
+import {LOGGEDOUT, saveProgress} from 'mod_opencastvideo/repository';
 import {fill} from 'mod_opencastvideo/util';
 
 /** Seconds of one piece. The server uses the same length. */
@@ -43,6 +43,8 @@ export default class Progress {
         this.seen = {};
         this.waiting = new Set();
         this.failures = 0;
+        this.told = false;
+        this.loggedout = false;
         this.busy = false;
         this.reached = false;
     }
@@ -55,7 +57,9 @@ export default class Progress {
         player.on('time', ({time, before}) => this.count(before, time));
         player.on('pause', () => this.send());
         player.on('ended', () => this.send());
-        window.setInterval(() => player.playing && this.send(), INTERVAL);
+        // After a fault the page tries again, also when the video has stopped in the meantime.
+        window.setInterval(() => (player.playing || (this.failures && !this.loggedout)) && this.send(), INTERVAL);
+        window.addEventListener('online', () => this.failures && this.send());
         // Phones do not send another event when an app is closed.
         document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.send());
     }
@@ -101,13 +105,20 @@ export default class Progress {
                 pieces,
             });
             pieces.forEach((piece) => this.waiting.delete(piece));
+            if (this.told) {
+                this.page.toast(this.page.strings.savedagain);
+            }
             this.failures = 0;
+            this.told = false;
             this.show(answer.overall);
         } catch (error) {
             // The pieces stay and go with the next report.
             this.failures++;
-            if (this.failures === FAILURES) {
-                this.page.toast(this.page.strings.notsaved);
+            this.loggedout = LOGGEDOUT.includes(error.errorcode);
+            // Who has stopped the video may close the page next, and a new login needs the person: both cannot wait.
+            if (!this.told && (this.failures >= FAILURES || this.loggedout || !player.playing)) {
+                this.told = true;
+                this.page.toast(this.loggedout ? this.page.strings.loggedout : this.page.strings.notsaved);
             }
         } finally {
             this.busy = false;
