@@ -343,10 +343,11 @@ class library {
             return array_values($DB->get_records('opencastvideo_events', ['oceventid' => $record->oceventid]));
         }
         if ($record->displaymode === activity::MODE_SERIES && $record->ocseriesid) {
+            // Failed uploads are shown in the studio only.
             return array_values($DB->get_records_select(
                 'opencastvideo_events',
-                'ocseriesid = ? AND status <> ?',
-                [$record->ocseriesid, self::MISSING],
+                'ocseriesid = ? AND status IN (?, ?)',
+                [$record->ocseriesid, self::READY, self::PROCESSING],
                 'timestart, title, id',
                 '*',
                 0,

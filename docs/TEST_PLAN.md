@@ -246,7 +246,30 @@ log of the web server, and the copy has the same number of notes, questions, vot
 
 ## Figures
 
-@@FIGURES@@
+Version 1.0.0, December 2026. Moodle 5.3 with PHP 8.3 (built-in server, six workers) and PostgreSQL 17 in containers on an Apple
+laptop with ten cores. Course with 302 learners, recording of 30 minutes with 60 questions. Times are for the server only.
+
+| What | Time | Database queries |
+| --- | --- | --- |
+| Watch page | 0.10 to 0.12 s | 38 to 39 |
+| Course videos | 0.10 s | 42 |
+| Series | 0.10 s | 38 |
+| Studio | 0.19 s | 53 |
+| Watch report, first page, page 5, sorted by share | 0.14 s | 66 |
+| Watch report as tutor with separate groups | 0.13 s | 62 |
+| CSV with 302 rows | 0.11 s | |
+| Search in all videos | 0.06 s | |
+| Questions of the long recording | 0.12 s | |
+| 30 learners send progress at the same time | all saved after 0.53 s | |
+
+| Backup and restore with user data | Course | Copy |
+| --- | --- | --- |
+| Progress rows | 777 | 777 |
+| Questions, replies, polls and marks | 300 | 300 |
+| Votes | 1,589 | 1,589 |
+| Chapters | 14 | 14 |
+
+The restore took 3.7 seconds. A copy without user data had the 3 polls and 14 chapters, and nothing of people.
 
 ## Finding the cause of a fault
 

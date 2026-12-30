@@ -77,7 +77,25 @@ The plugin needs an Opencast server. It does not contain one, and it is not made
 
 ## Quality
 
-@@QUALITY@@
+Figures of version 1.0.0, measured in December 2026.
+
+| What | How much |
+| --- | --- |
+| Unit tests | @@UNIT@@, on Moodle 4.5 and 5.3, each on PostgreSQL, MariaDB and MySQL 8.4 |
+| Browser tests | 12 scenarios with 195 steps, on Moodle 4.5 and 5.3, each in Chrome and Firefox, with accessibility checks (axe) of the main pages |
+| Real server | Playing, upload, joining of clips, captions, slides and signed addresses with Opencast 19 |
+| Realistic course | 302 learners, a recording of 30 minutes with 60 questions, 777 progress rows, about 1,600 votes |
+| Server time with 302 learners | 0.10 to 0.19 seconds for watch page, course videos, studio and watch report, Moodle 5.3 on PostgreSQL |
+| Many at once | 30 learners sent their progress at the same moment, all saved after 0.53 seconds |
+| Backup and restore with 302 learners | Complete, restore in 3.7 seconds; without user data nothing personal in the copy |
+| Access | Teacher, tutor, learners of two groups and outsiders on all pages: each sees only what the role and the group allow |
+| Failures | Opencast refuses, answers with 503 or not at all; network lost while watching, writing and uploading; ended session |
+| Appearance | Pages looked at from 390 to 1920 pixels wide, light and dark mode, mirrored for right-to-left languages |
+| Help from AI | Tried with one local model (qwen2.5:7b through Ollama) |
+
+Not tested: iPhones and iPads, screen readers with real users, podcast apps with a public address, other versions of Opencast,
+and hundreds of people at the same moment. The figures do not replace a trial on your own site. How to repeat the tests is
+described in the [test plan](docs/TEST_PLAN.md).
 
 ## Installation
 

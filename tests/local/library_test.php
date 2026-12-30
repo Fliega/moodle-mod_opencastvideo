@@ -51,6 +51,10 @@ final class library_test extends testcase {
             static fn(string $title): bool => $title !== 'Heaps'
         )));
         $this->assertSame('Algorithms & Data', $DB->get_field('opencastvideo_series', 'title', ['course' => $this->course->id]));
+        $DB->insert_record('opencastvideo_events', [
+            'oceventid' => 'broken', 'ocseriesid' => fake_opencast::SERIES, 'title' => 'Broken upload', 'status' => library::FAILED,
+        ]);
+        $this->assertNotContains('Broken upload', array_column(library::events($activity), 'title'));
         $this->server->events['new'] = $this->server->event('new', 'New one', fake_opencast::SERIES, '2026-11-01T08:00:00Z');
         library::refresh_series(fake_opencast::SERIES);
         $this->assertContains('New one', array_column(library::events($activity), 'title'));

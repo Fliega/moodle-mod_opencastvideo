@@ -5,12 +5,12 @@ Bug reports, proposals and pull requests are welcome. Everyone taking part follo
 
 ## Reporting problems and proposing changes
 
-Use the [issue forms](https://github.com/Fliega/moodle-mod_opencastvideo/issues/new/choose). For larger changes, open an issue before writing code, so the approach can be
-agreed first. Security problems are reported privately, see [SECURITY.md](SECURITY.md).
+Use the [issue forms](https://github.com/Fliega/moodle-mod_opencastvideo/issues/new/choose). For larger changes, open an issue
+before writing code, so the approach can be agreed first. Security problems are reported privately, see [SECURITY.md](SECURITY.md).
 
 ## Pull requests
 
-1. Fork the repository and create a branch from `main`, named `fix/<topic>` or `feature/<topic>`.
+1. Create a branch from `main`, named `fix/<topic>` or `feature/<topic>`. Without write access, work in a copy of the repository.
 2. Limit the change to one topic.
 3. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle). Add language strings to
    `lang/en/opencastvideo.php`, in alphabetical order.
