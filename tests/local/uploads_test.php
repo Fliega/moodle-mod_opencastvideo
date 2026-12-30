@@ -183,6 +183,65 @@ final class uploads_test extends testcase {
     }
 
     /**
+     * A new recording does not push out a video that a colleague has chosen meanwhile, and needs the right until the end.
+     */
+    public function test_changes_while_processing(): void {
+        global $DB;
+        $activity = $this->activity();
+        $this->server->events['video-uploaded'] = $this->server->event(
+            'video-uploaded',
+            'New',
+            fake_opencast::SERIES,
+            '2026-10-26T08:00:00Z'
+        );
+        $this->redirectMessages();
+        $show = fn(): string => $DB->get_field('opencastvideo', 'oceventid', ['id' => $activity->id]);
+        $upload = $this->start($activity, [self::clip('a.mp4', uploads::CAMERA, 1)]);
+        $again = ['status' => uploads::PROCESSING, 'oceventid' => 'video-uploaded', 'id' => $upload->id];
+        $this->setUser(null);
+        $DB->update_record('opencastvideo_uploads', $again);
+        $DB->set_field('opencastvideo', 'oceventid', fake_opencast::SECOND, ['id' => $activity->id]);
+        uploads::check_processing();
+        $this->assertSame(fake_opencast::SECOND, $show());
+        $DB->set_field('opencastvideo', 'oceventid', fake_opencast::LECTURE, ['id' => $activity->id]);
+        $DB->update_record('opencastvideo_uploads', $again);
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $upload->userid]);
+        uploads::check_processing();
+        $this->assertSame(fake_opencast::LECTURE, $show());
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_ACTIVE, ['userid' => $upload->userid]);
+        $DB->update_record('opencastvideo_uploads', $again);
+        uploads::check_processing();
+        $this->assertSame('video-uploaded', $show());
+    }
+
+    /**
+     * Uploads that wait for Opencast count for the limit too, and a failed one leaves no files.
+     */
+    public function test_limit(): void {
+        global $CFG, $DB;
+        $activity = $this->activity();
+        $upload = $this->start($activity, [self::clip('a.mp4', uploads::CAMERA, 1)]);
+        self::piece($upload, 0, 0, 'a');
+        uploads::finish($upload);
+        $this->redirectMessages();
+        $this->server->status = 403;
+        $this->expectOutputRegex('/403/');
+        uploads::send((int) $upload->id);
+        $this->assertDirectoryDoesNotExist("$CFG->dataroot/mod_opencastvideo/$upload->id");
+        $this->server->status = 200;
+        for ($i = 0; $i < 5; $i++) {
+            $this->start($activity, [self::clip('a.mp4')]);
+        }
+        $DB->set_field('opencastvideo_uploads', 'status', uploads::QUEUED, ['status' => uploads::RECEIVING]);
+        try {
+            $this->start($activity, [self::clip('a.mp4')]);
+            $this->fail('Too many files are waiting');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_openuploads', $e->errorcode);
+        }
+    }
+
+    /**
      * What is refused.
      *
      * @dataProvider refused

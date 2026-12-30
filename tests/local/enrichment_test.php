@@ -161,6 +161,21 @@ final class enrichment_test extends testcase {
     }
 
     /**
+     * One person cannot keep the service busy.
+     */
+    public function test_limit(): void {
+        $this->provide([]);
+        $activity = $this->activity();
+        $event = library::get_event(fake_opencast::LECTURE);
+        $teacher = $this->login('teacher');
+        for ($i = 0; $i < 40; $i++) {
+            enrichment::request($activity, $event, enrichment::SUMMARY, 'en', $teacher);
+        }
+        $this->expectExceptionMessage(get_string('error_toomany', 'mod_opencastvideo'));
+        enrichment::request($activity, $event, enrichment::SUMMARY, 'en', $teacher);
+    }
+
+    /**
      * Without a service nothing is offered, and nothing can be asked for.
      */
     public function test_off(): void {

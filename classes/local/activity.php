@@ -142,6 +142,20 @@ class activity {
     }
 
     /**
+     * Whether a person can open this activity now: active in the course, and not kept out by a restriction or by hiding.
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public function is_open_to(int $userid): bool {
+        $user = \core_user::get_user($userid);
+        return $user && !$user->deleted && !$user->suspended
+            && can_access_course(get_course($this->courseid), $user, '', true)
+            && $this->can('view', $userid)
+            && \core_availability\info_module::is_user_visible($this->cm, $userid, false);
+    }
+
+    /**
      * Name for output that is escaped later.
      *
      * @return string

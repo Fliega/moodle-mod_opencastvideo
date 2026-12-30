@@ -27,6 +27,9 @@ namespace mod_opencastvideo\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class note_exporter {
+    /** Most slides in one PDF. */
+    private const MAX_IMAGES = 200;
+
     /**
      * Exporter for the own notes.
      *
@@ -116,12 +119,31 @@ class note_exporter {
             send_file($text, $this->filename() . '.md', 0, 0, true, true, 'text/markdown');
         }
         $path = make_request_directory() . '/notes.zip';
-        get_file_packer('application/zip')->archive_to_pathname(['notes.md' => [$text]] + $files, $path);
+        $this->alone(static fn() => get_file_packer('application/zip')
+            ->archive_to_pathname(['notes.md' => [$text]] + $files, $path));
         send_file($path, $this->filename() . '.zip', 0, 0, false, true, 'application/zip');
     }
 
     /**
-     * Notes as PDF.
+     * Makes a file while the person makes no other one, because it takes much memory.
+     *
+     * @param \Closure $make
+     * @return mixed
+     */
+    private function alone(\Closure $make): mixed {
+        $lock = \core\lock\lock_config::get_lock_factory('mod_opencastvideo')->get_lock("export_$this->userid", 5);
+        if (!$lock) {
+            throw new \moodle_exception('error_busy', 'mod_opencastvideo');
+        }
+        try {
+            return $make();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Notes as PDF. Only the first slides are printed, because the file is built in memory.
      *
      * @return string
      */
@@ -136,12 +158,20 @@ class note_exporter {
         $pdf->SetAutoPageBreak(true, 18);
         $pdf->AddPage();
         $pdf->writeHTML('<h1>' . s($this->activity->name()) . '</h1>');
+        $images = 0;
         foreach ($this->videos() as $video) {
             $pdf->Ln(3);
             $pdf->writeHTML('<h2>' . s($video['title']) . '</h2>');
             foreach ($video['notes'] as $note) {
+                if ($note['image'] && ++$images > self::MAX_IMAGES) {
+                    $note['image'] = null;
+                }
                 $this->pdf_note($pdf, $note);
             }
+        }
+        if ($images > self::MAX_IMAGES) {
+            $pdf->Ln(5);
+            $pdf->writeHTML('<p><i>' . s(get_string('notes_pdflimit', 'mod_opencastvideo', self::MAX_IMAGES)) . '</i></p>');
         }
         return $pdf->Output('', 'S');
     }
@@ -176,6 +206,8 @@ class note_exporter {
      * Sends the PDF.
      */
     public function send_pdf(): void {
-        send_file($this->pdf(), $this->filename() . '.pdf', 0, 0, true, true, 'application/pdf');
+        \core_php_time_limit::raise(120);
+        raise_memory_limit(MEMORY_EXTRA);
+        send_file($this->alone($this->pdf(...)), $this->filename() . '.pdf', 0, 0, true, true, 'application/pdf');
     }
 }

@@ -125,11 +125,12 @@ class retention {
      * @param int $time
      */
     private static function announce(activity $activity, int $time): void {
-        if (!$activity->cm->visible) {
-            return;
-        }
+        // Also for a hidden activity: its recordings are taken back in Opencast all the same.
         $url = new \core\url('/course/modedit.php', ['update' => $activity->cm->id]);
-        foreach (get_users_by_capability($activity->context, 'mod/opencastvideo:manage', 'u.id', 'u.id', 0, 20) as $user) {
+        $users = get_users_by_capability($activity->context, 'mod/opencastvideo:manage', 'u.id, u.timezone', 'u.id', 0, 200);
+        $users = array_filter($users, static fn(\stdClass $user): bool => $activity->is_open_to((int) $user->id));
+        // Nobody in the course may be left. The administrator hears about it then.
+        foreach (array_slice($users, 0, 20) ?: [get_admin()] as $user) {
             notifier::message(
                 'retention',
                 $activity,

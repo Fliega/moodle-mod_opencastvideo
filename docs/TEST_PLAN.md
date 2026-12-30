@@ -139,6 +139,8 @@ About 15 minutes, on a site that is set up.
 - [ ] **TP-34 Rights on questions.** Amir can reply to Lena's question, but not delete it or mark it as answered. **(auto)**
 - [ ] **TP-35 Separate groups.** Set the activity to separate groups, with Lena in A and Amir in B. Amir does not see the question,
   the marks or the name of Lena. Noah, in no group, sees no learners. **(auto)**
+- [ ] **TP-77 Replies in separate groups.** As TP-35. Sarah asks a question, Lena replies. Amir sees the question but not the reply,
+  and poll results and key moments count only his own group. **(auto)**
 - [ ] **TP-36 Poll in Firefox.** Move the mouse over the answers and click one. The answer is taken; the button of Firefox for
   picture-in-picture does not appear over the card. **(auto)**
 - [ ] **TP-37 Poll in full screen.** The page leaves full screen and shows the poll.
@@ -162,6 +164,10 @@ About 15 minutes, on a site that is set up.
 - [ ] **TP-46 New recording for the same activity.** Until it is ready, learners see the old one. **(auto)**
 - [ ] **TP-47 Foreign series.** Sarah searches for a series that is used only in another course: it is not offered. A changed
   request with its id is refused. **(auto)**
+- [ ] **TP-78 Upload into a central series.** A manager adds an activity with a series that was made outside of the course. Sarah sees
+  the videos, and her studio says that the series belongs to others instead of offering an upload. **(auto)**
+- [ ] **TP-79 Colleague was faster.** Sarah uploads a new recording for an activity. While Opencast works on it, Noah chooses another
+  video in the settings. The choice of Noah stays. **(auto)**
 - [ ] **TP-48 Chapters.** Enter `4:5`, `abc`, and a time after the end. Each is refused beside the field.
 - [ ] **TP-49 AI draft.** Ask for a summary. Lena does not see it until it is released, and no longer after *Take back*. The
   service gets no names. **(auto)**
@@ -194,8 +200,12 @@ About 15 minutes, on a site that is set up.
   of Lena is left. **(auto)**
 - [ ] **TP-67 End of the course.** Set 30 days and an end of the course 25 days ago: Sarah gets one message. With 31 days the
   activity is hidden. Courses without an end date stay as they are. **(auto)**
+- [ ] **TP-87 Notice for a hidden activity.** As TP-67 with a hidden activity: Sarah gets the message too. If no teacher is active in
+  the course, the administrator gets it. **(auto)**
 - [ ] **TP-68 Deleted recording.** Delete a video in Opencast. Learners see *This video is not available*, the page has no error,
   and notes can still be read.
+- [ ] **TP-88 Recording taken back.** Retract a video in Opencast. Neither the transcript nor the address of the captions with a guest
+  link gives any text. **(auto)**
 - [ ] **TP-69 Unused recording.** Delete an activity, wait a week and run the daily task. The captions of its video are gone from the
   database of Moodle, the recording is still in Opencast, and a new activity with it works at once. **(auto)**
 

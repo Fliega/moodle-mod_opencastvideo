@@ -71,6 +71,21 @@ class access {
     }
 
     /**
+     * Whether recordings may be added to a series.
+     *
+     * Showing a series in a course is not enough: a new recording appears everywhere the series is shown.
+     *
+     * @param string $seriesid
+     * @return bool
+     */
+    public function can_upload_to_series(string $seriesid): bool {
+        if ($seriesid === '') {
+            return false;
+        }
+        return $this->is_unlimited() || isset($this->own_series(true)[$seriesid]) || $this->has_opencast_role($seriesid);
+    }
+
+    /**
      * Whether a video may be used: it belongs to an allowed series, or the person has uploaded it.
      *
      * @param string $eventid
@@ -99,9 +114,10 @@ class access {
     /**
      * Series of this course and of other courses where the person adds videos.
      *
+     * @param bool $made Only series that were made by an upload in one of these courses
      * @return string[] Titles by the id of the series, those of this course first
      */
-    public function own_series(): array {
+    public function own_series(bool $made = false): array {
         global $DB;
         $courses = $this->own_courses();
         if (!$courses) {
@@ -111,9 +127,9 @@ class access {
         $rows = $DB->get_records_sql(
             "SELECT s.id, s.ocseriesid, s.title, s.course
                FROM {opencastvideo_series} s
-              WHERE s.course $in
+              WHERE s.course $in AND s.made >= :made
            ORDER BY CASE WHEN s.course = :first THEN 0 ELSE 1 END, s.title, s.id",
-            $params + ['first' => $this->courseid],
+            $params + ['first' => $this->courseid, 'made' => (int) $made],
             0,
             1000
         );
@@ -197,8 +213,15 @@ class access {
      * @param string $seriesid
      * @param string $title
      * @param int $userid
+     * @param bool $made Whether an upload in this course has made it
      */
-    public static function remember_series(int $courseid, string $seriesid, string $title, int $userid): void {
+    public static function remember_series(
+        int $courseid,
+        string $seriesid,
+        string $title,
+        int $userid,
+        bool $made = false
+    ): void {
         global $DB;
         $own = ['course' => $courseid, 'ocseriesid' => $seriesid];
         $title = \core_text::substr($title !== '' ? $title : $seriesid, 0, 255);
@@ -213,6 +236,7 @@ class access {
             $DB->insert_record('opencastvideo_series', $own + [
                 'title' => $title,
                 'userid' => $userid,
+                'made' => (int) $made,
                 'timecreated' => \core\di::get(\core\clock::class)->time(),
             ]);
         } catch (\dml_write_exception $e) {

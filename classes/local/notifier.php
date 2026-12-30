@@ -42,7 +42,8 @@ class notifier {
         $fields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
         $teachers = get_users_by_capability($activity->context, 'mod/opencastvideo:answer', "u.id, $fields", 'u.id', 0, 200);
         $teachers = array_filter($teachers, static fn(\stdClass $teacher): bool => (int) $teacher->id !== $asker
-            && groups::can_see($activity, (int) $teacher->id, $asker));
+            && groups::can_see($activity, (int) $teacher->id, $asker)
+            && $activity->is_open_to((int) $teacher->id));
         foreach (array_slice($teachers, 0, self::MAX_TEACHERS) as $teacher) {
             self::send('question', $activity, $event, $question, (int) $teacher->id);
         }
@@ -58,7 +59,10 @@ class notifier {
      */
     public static function reply(activity $activity, \stdClass $event, \stdClass $question, \stdClass $reply): void {
         $asker = (int) $question->userid;
-        if ($asker !== (int) $reply->userid && $activity->can('view', $asker)) {
+        $author = (int) $reply->userid;
+        $visible = groups::can_see($activity, $asker, $author)
+            || has_capability('moodle/site:accessallgroups', $activity->context, $author, false);
+        if ($asker !== $author && $visible && $activity->is_open_to($asker)) {
             self::send('reply', $activity, $event, $reply, $asker, (int) $question->id);
         }
     }

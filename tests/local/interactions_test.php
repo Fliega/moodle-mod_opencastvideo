@@ -112,6 +112,63 @@ final class interactions_test extends testcase {
     }
 
     /**
+     * Replies, counts and messages stay inside of the groups too.
+     */
+    public function test_separate_groups_of_replies_and_counts(): void {
+        $this->activity = $this->activity(['groupmode' => SEPARATEGROUPS]);
+        $question = $this->as('teacher')->ask($this->event, 5, 'Who has an example?');
+        $reply = $this->as('anna')->reply((int) $question->id, 'I have one.');
+        $this->assertSame([], $this->as('ben')->questions($this->event->oceventid)[0]['replies']);
+        $this->assertCount(1, $this->as('anna')->questions($this->event->oceventid)[0]['replies']);
+        $this->assertCount(1, $this->as('teacher')->questions($this->event->oceventid)[0]['replies']);
+        $poll = (int) $this->as('teacher')->save_poll($this->event, 0, 20, 'Clear?', ['Yes', 'No'])->id;
+        $this->as('anna')->answer_poll($poll, 0);
+        $this->as('ben')->answer_poll($poll, 1);
+        $this->assertSame([0, 1], $this->as('ben')->polls($this->event->oceventid)[0]['counts']);
+        $this->assertSame([1, 1], $this->as('teacher')->polls($this->event->oceventid)[0]['counts']);
+        $this->as('anna')->toggle_moment($this->event, 12);
+        $this->assertSame([], $this->as('ben')->moments($this->event));
+        $this->assertCount(1, $this->as('teacher')->moments($this->event));
+        $this->expectException(\required_capability_exception::class);
+        $this->as('ben')->one((int) $reply->id, interactions::REPLY);
+    }
+
+    /**
+     * Questions that are switched off cannot be read or changed by the web service either.
+     */
+    public function test_questions_off(): void {
+        global $DB;
+        $id = (int) $this->as('anna')->ask($this->event, 5, 'Why?')->id;
+        $DB->set_field('opencastvideo', 'enableqa', 0, ['id' => $this->activity->id]);
+        $this->activity = activity::from_id($this->activity->id);
+        $this->assertSame([], $this->as('ben')->questions($this->event->oceventid));
+        $calls = ['toggle_support' => [$id], 'resolve' => [$id, true], 'delete' => [$id, interactions::QUESTION]];
+        foreach ($calls as $method => $arguments) {
+            try {
+                $this->as('teacher')->$method(...$arguments);
+                $this->fail("$method must not be possible");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_off', $e->errorcode);
+            }
+        }
+    }
+
+    /**
+     * Somebody whose enrolment is suspended hears nothing any more.
+     */
+    public function test_no_message_without_access(): void {
+        global $DB;
+        $question = $this->as('anna')->ask($this->event, 5, 'Why?');
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $this->people['anna']->id]);
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $this->people['tutor']->id]);
+        $sink = $this->redirectMessages();
+        $this->as('teacher')->reply((int) $question->id, 'Because.');
+        $this->assertCount(0, $sink->get_messages());
+        $this->as('ben')->ask($this->event, 6, 'And now?');
+        $this->assertSame([$this->people['teacher']->id], array_column($sink->get_messages(), 'useridto'));
+    }
+
+    /**
      * Only the author or a teacher closes and deletes.
      */
     public function test_rights(): void {

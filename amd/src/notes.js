@@ -183,7 +183,10 @@ class Notes {
         const text = make('p', {text: note.content, hidden: !note.content});
         const element = make('article', {'class': 'ocv-item', 'data-note': note.id}, [
             make('div', {'class': 'ocv-itemhead'}, [time, make('span', {'class': 'ocv-itemtools'}, [edit, remove])]),
-            note.image ? make('img', {src: note.image, alt: fill(strings.slideat, clock(note.seconds)), loading: 'lazy'}) : null,
+            // The size keeps the space free until the picture is there. The browser takes the real proportions then.
+            note.image ? make('img', {
+                src: note.image, alt: fill(strings.slideat, clock(note.seconds)), loading: 'lazy', width: 16, height: 9,
+            }) : null,
             text,
         ]);
         edit.addEventListener('click', () => this.edit(note, text));

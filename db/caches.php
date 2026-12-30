@@ -39,6 +39,13 @@ $definitions = [
         'simpledata' => true,
         'ttl' => 600,
     ],
+    // Times when a person has asked for texts of the AI service.
+    'requests' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 3600,
+    ],
     // Figures of the report, which need all rows of an activity.
     'heatmaps' => [
         'mode' => cache_store::MODE_APPLICATION,

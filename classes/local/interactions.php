@@ -101,7 +101,10 @@ class interactions {
         $where = ['id' => $id, 'opencastvideoid' => $this->activity->id, 'type' => $type];
         $row = $DB->get_record('opencastvideo_interactions', $where, '*', MUST_EXIST);
         $first = $type === self::REPLY ? $this->one((int) $row->parentid, self::QUESTION) : $row;
-        if ($type === self::QUESTION && !$this->can_see_author((int) $first->userid)) {
+        if (
+            in_array($type, [self::QUESTION, self::REPLY], true)
+            && !($this->can_see_author((int) $row->userid) && $this->can_see_author((int) $first->userid))
+        ) {
             throw new \required_capability_exception(
                 $this->activity->context,
                 'moodle/site:accessallgroups',
@@ -113,7 +116,7 @@ class interactions {
     }
 
     /**
-     * Whether questions of somebody are shown: everybody without separate groups, else the own groups and the teachers.
+     * Whether questions and replies of somebody are shown: everybody without separate groups, else the own groups and the teachers.
      *
      * @param int $authorid
      * @return bool
@@ -121,6 +124,15 @@ class interactions {
     private function can_see_author(int $authorid): bool {
         return $this->authors[$authorid] ??= groups::can_see($this->activity, $this->userid, $authorid)
             || has_capability('moodle/site:accessallgroups', $this->activity->context, $authorid, false);
+    }
+
+    /**
+     * Stops everything around questions if the teacher has switched them off.
+     */
+    private function require_questions(): void {
+        if (!$this->activity->record->enableqa) {
+            throw new \moodle_exception('error_off', 'mod_opencastvideo');
+        }
     }
 
     /**
@@ -164,9 +176,7 @@ class interactions {
      */
     public function ask(\stdClass $event, int $seconds, string $text): \stdClass {
         $this->activity->require('participate', $this->userid);
-        if (!$this->activity->record->enableqa) {
-            throw new \moodle_exception('error_off', 'mod_opencastvideo');
-        }
+        $this->require_questions();
         $text = self::text($text);
         $this->check_rate();
         $row = $this->insert($event, self::QUESTION, $seconds, ['content' => $text]);
@@ -184,9 +194,7 @@ class interactions {
      */
     public function reply(int $questionid, string $text): \stdClass {
         $this->activity->require('participate', $this->userid);
-        if (!$this->activity->record->enableqa) {
-            throw new \moodle_exception('error_off', 'mod_opencastvideo');
-        }
+        $this->require_questions();
         $question = $this->one($questionid, self::QUESTION);
         $text = self::text($text);
         $this->check_rate();
@@ -207,6 +215,7 @@ class interactions {
      */
     public function resolve(int $questionid, bool $resolved): void {
         global $DB;
+        $this->require_questions();
         $question = $this->one($questionid, self::QUESTION);
         if ((int) $question->userid !== $this->userid) {
             $this->activity->require('answer', $this->userid);
@@ -222,6 +231,7 @@ class interactions {
      */
     public function delete(int $id, string $type): void {
         global $DB;
+        $this->require_questions();
         $row = $this->one($id, $type);
         if ((int) $row->userid !== $this->userid) {
             $this->activity->require('answer', $this->userid);
@@ -257,6 +267,7 @@ class interactions {
     public function toggle_support(int $questionid): bool {
         global $DB;
         $this->activity->require('participate', $this->userid);
+        $this->require_questions();
         $question = $this->one($questionid, self::QUESTION);
         $own = ['interactionid' => $question->id, 'userid' => $this->userid];
         if ($DB->record_exists('opencastvideo_votes', $own)) {
@@ -302,6 +313,9 @@ class interactions {
      */
     public function questions(string $eventid): array {
         global $DB;
+        if (!$this->activity->record->enableqa) {
+            return [];
+        }
         $where = ['opencastvideoid' => $this->activity->id, 'oceventid' => $eventid];
         $rows = $DB->get_records('opencastvideo_interactions', $where + ['type' => self::QUESTION], 'seconds, id', '*', 0, 1000);
         $rows = array_filter($rows, fn(\stdClass $row): bool => $this->can_see_author((int) $row->userid));
@@ -327,7 +341,7 @@ class interactions {
             5000
         );
         foreach ($replies as $reply) {
-            if (isset($list[$reply->parentid])) {
+            if (isset($list[$reply->parentid]) && $this->can_see_author((int) $reply->userid)) {
                 $list[$reply->parentid]['replies'][] = $reply;
             }
         }
@@ -335,10 +349,10 @@ class interactions {
     }
 
     /**
-     * Counted votes, and the own ones.
+     * Counted votes, and the own ones. With separate groups only people of the own groups count.
      *
      * @param int[] $ids
-     * @param int $groupid Only votes of this group, 0 for all
+     * @param int $groupid Only votes of this group, 0 for all the person may see
      * @return array Counts by id and choice; the key "own" holds the own choices by id
      */
     private function votes(array $ids, int $groupid = 0): array {
@@ -348,7 +362,7 @@ class interactions {
             return $list;
         }
         [$in, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
-        [$who, $whoparams] = $groupid ? groups::sql($this->activity, $this->userid, 'v.userid', $groupid) : ['1 = 1', []];
+        [$who, $whoparams] = groups::sql($this->activity, $this->userid, 'v.userid', $groupid);
         $rows = $DB->get_recordset_sql(
             "SELECT v.interactionid, v.choice, COUNT(v.id) AS amount
                FROM {opencastvideo_votes} v
@@ -500,17 +514,25 @@ class interactions {
     /**
      * Key moments of a video, without names.
      *
-     * Marks within half a minute count together, because nobody presses at the same second.
+     * Marks within half a minute count together, because nobody presses at the same second. With separate groups only those of
+     * the own groups count.
      *
      * @param \stdClass $event
      * @return array[] With seconds, votes and own
      */
     public function moments(\stdClass $event): array {
         global $DB;
-        $where = ['opencastvideoid' => $this->activity->id, 'oceventid' => $event->oceventid, 'type' => self::MOMENT];
+        [$who, $params] = groups::sql($this->activity, $this->userid, 'i.userid');
+        $rows = $DB->get_records_sql(
+            "SELECT i.id, i.seconds, i.userid
+               FROM {opencastvideo_interactions} i
+              WHERE i.opencastvideoid = :aid AND i.oceventid = :eventid AND i.type = :type AND $who
+           ORDER BY i.seconds, i.id",
+            ['aid' => $this->activity->id, 'eventid' => $event->oceventid, 'type' => self::MOMENT] + $params
+        );
         $list = [];
         $last = -1;
-        foreach ($DB->get_records('opencastvideo_interactions', $where, 'seconds, id', 'id, seconds, userid') as $row) {
+        foreach ($rows as $row) {
             if ($last < 0 || $row->seconds - $list[$last]['seconds'] >= self::MOMENT_LENGTH) {
                 $list[++$last] = ['seconds' => (int) $row->seconds, 'people' => []];
             }

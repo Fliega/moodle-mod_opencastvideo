@@ -48,6 +48,8 @@ class enrichment {
 
     /** Longest text after a change by a teacher. */
     private const MAX_CONTENT = 1000000;
+    /** Most texts one person can ask for in an hour. */
+    private const MAX_PER_HOUR = 40;
 
     /**
      * Texts of a video.
@@ -116,6 +118,7 @@ class enrichment {
         if (!index::ensure($event) || !index::languages($event->oceventid)) {
             throw new \moodle_exception('error_nocaptions', 'mod_opencastvideo');
         }
+        self::check_rate($userid);
         $own = ['opencastvideoid' => $activity->id, 'oceventid' => $event->oceventid, 'type' => $type, 'lang' => $lang];
         $now = \core\di::get(\core\clock::class)->time();
         $fields = [
@@ -138,6 +141,21 @@ class enrichment {
         $task->set_custom_data(['id' => (int) $id]);
         $task->set_userid($userid);
         \core\task\manager::queue_adhoc_task($task, true);
+    }
+
+    /**
+     * Stops somebody who asks for far too many texts. The service may cost money for each.
+     *
+     * @param int $userid
+     */
+    private static function check_rate(int $userid): void {
+        $cache = \cache::make('mod_opencastvideo', 'requests');
+        $now = \core\di::get(\core\clock::class)->time();
+        $times = array_filter($cache->get($userid) ?: [], static fn(int $time): bool => $time > $now - HOURSECS);
+        if (count($times) >= self::MAX_PER_HOUR) {
+            throw new \moodle_exception('error_toomany', 'mod_opencastvideo');
+        }
+        $cache->set($userid, [...array_values($times), $now]);
     }
 
     /**

@@ -73,6 +73,11 @@ final class sharing_test extends testcase {
         $this->assertNull(tokens::open_guest($secret));
         set_coursemodule_visible($activity->cm->id, 1);
         $this->assertNotNull(tokens::open_guest($secret));
+        $this->setUser(null);
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $teacher]);
+        $this->assertNull(tokens::open_guest($secret));
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_ACTIVE, ['userid' => $teacher]);
+        $this->assertNotNull(tokens::open_guest($secret));
         role_unassign_all(['userid' => $teacher]);
         $this->assertNull(tokens::open_guest($secret));
         $this->setAdminUser();

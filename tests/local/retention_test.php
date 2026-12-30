@@ -76,6 +76,25 @@ final class retention_test extends testcase {
     }
 
     /**
+     * Nobody loses a recording without notice because the activity is hidden, or because no teacher is left.
+     */
+    public function test_notice_for_hidden_activity(): void {
+        global $DB;
+        set_config('retentiondays', 30, 'mod_opencastvideo');
+        set_config('retentionaction', retention::ACTION_RETRACT, 'mod_opencastvideo');
+        $DB->set_field('course', 'enddate', self::END, ['id' => $this->course->id]);
+        $this->activity(['visible' => 0]);
+        $sink = $this->redirectMessages();
+        $this->run_at(24);
+        $this->assertSame([$this->people['teacher']->id], array_column($sink->get_messages(), 'useridto'));
+        $sink->clear();
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $this->people['teacher']->id]);
+        $this->activity(['name' => 'Left alone', 'visible' => 0]);
+        $this->run_at(24);
+        $this->assertSame([get_admin()->id], array_column($sink->get_messages(), 'useridto'));
+    }
+
+    /**
      * The recording is taken back in Opencast only when the last activity ends.
      */
     public function test_retract(): void {

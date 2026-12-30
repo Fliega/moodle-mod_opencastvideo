@@ -86,7 +86,7 @@ class uploads {
     }
 
     /**
-     * Starts an upload.
+     * Starts an upload. One person can have only a few on this server at the same time.
      *
      * @param activity $activity
      * @param int $userid
@@ -94,14 +94,48 @@ class uploads {
      * @return \stdClass
      */
     public static function start(activity $activity, int $userid, array $data): \stdClass {
-        global $DB;
         $course = \core\context\course::instance($activity->courseid);
         require_capability('mod/opencastvideo:upload', $course, $userid);
         $activity->require('manage', $userid);
-        $open = ['userid' => $userid, 'status' => self::RECEIVING];
-        if ($DB->count_records('opencastvideo_uploads', $open) >= self::MAX_OPEN) {
+        $row = self::row($activity, $userid, $data);
+        $lock = \core\lock\lock_config::get_lock_factory('mod_opencastvideo')->get_lock("uploads_$userid", 10);
+        if (!$lock) {
+            throw new \moodle_exception('error_busy', 'mod_opencastvideo');
+        }
+        try {
+            return self::add($row);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Adds an upload, unless the person has too many files here already.
+     *
+     * @param array $row
+     * @return \stdClass
+     */
+    private static function add(array $row): \stdClass {
+        global $DB;
+        // Files stay here until Opencast has them, for a long time if it is down.
+        $open = 'userid = ? AND status IN (?, ?)';
+        $params = [$row['userid'], self::RECEIVING, self::QUEUED];
+        if ($DB->count_records_select('opencastvideo_uploads', $open, $params) >= self::MAX_OPEN) {
             throw new \moodle_exception('error_openuploads', 'mod_opencastvideo');
         }
+        $id = $DB->insert_record('opencastvideo_uploads', $row);
+        return $DB->get_record('opencastvideo_uploads', ['id' => $id], '*', MUST_EXIST);
+    }
+
+    /**
+     * Checks what somebody wants to upload.
+     *
+     * @param activity $activity
+     * @param int $userid
+     * @param array $data title, presenter, seriesid, workflow and clips
+     * @return array Fields of the row
+     */
+    private static function row(activity $activity, int $userid, array $data): array {
         $title = notes::clean($data['title'], 255);
         if ($title === '') {
             throw new \moodle_exception('error_emptytext', 'mod_opencastvideo');
@@ -109,13 +143,14 @@ class uploads {
         $seriesid = (string) $data['seriesid'];
         if ($activity->record->displaymode === activity::MODE_SERIES && $activity->record->ocseriesid) {
             $seriesid = $activity->record->ocseriesid;
-        } else if ($seriesid !== '' && !(new access($activity->courseid, $userid))->can_use_series($seriesid)) {
+        }
+        if ($seriesid !== '' && !(new access($activity->courseid, $userid))->can_upload_to_series($seriesid)) {
             throw new \moodle_exception('error_noaccess', 'mod_opencastvideo');
         }
         $workflow = self::workflow((string) $data['workflow']);
         $clips = self::clips($data['clips']);
         $now = \core\di::get(\core\clock::class)->time();
-        $id = $DB->insert_record('opencastvideo_uploads', [
+        return [
             'opencastvideoid' => $activity->id,
             'course' => $activity->courseid,
             'userid' => $userid,
@@ -125,10 +160,10 @@ class uploads {
             'workflow' => $workflow,
             'clips' => json_encode($clips, JSON_UNESCAPED_UNICODE),
             'status' => self::RECEIVING,
+            'replaces' => $activity->record->oceventid ?: null,
             'timecreated' => $now,
             'timemodified' => $now,
-        ]);
-        return $DB->get_record('opencastvideo_uploads', ['id' => $id], '*', MUST_EXIST);
+        ];
     }
 
     /**
@@ -334,7 +369,7 @@ class uploads {
         if (!$upload || $upload->status !== self::QUEUED) {
             return;
         }
-        if (!has_capability('mod/opencastvideo:upload', \core\context\course::instance($upload->course), $upload->userid)) {
+        if (!self::is_allowed($upload)) {
             self::fail($upload, get_string('error_noaccess', 'mod_opencastvideo'));
             return;
         }
@@ -353,6 +388,37 @@ class uploads {
         library::expect($eventid, (string) $upload->ocseriesid, $upload->title, (string) $upload->presenter);
         self::attach($upload, false);
         self::delete_files($id);
+    }
+
+    /**
+     * Whether the person may still upload and change the activity. Hours can lie between the upload and its end.
+     *
+     * @param \stdClass $upload
+     * @return bool
+     */
+    private static function is_allowed(\stdClass $upload): bool {
+        $activity = activity::from_id((int) $upload->opencastvideoid);
+        $userid = (int) $upload->userid;
+        return $activity && $activity->is_open_to($userid) && $activity->can('manage', $userid)
+            && has_capability('mod/opencastvideo:upload', \core\context\course::instance($activity->courseid), $userid);
+    }
+
+    /**
+     * Whether the activity still shows what it showed when the upload was started, or an older upload.
+     *
+     * @param \stdClass $upload
+     * @param \stdClass $record Row of the activity
+     * @return bool
+     */
+    private static function is_unchanged(\stdClass $upload, \stdClass $record): bool {
+        global $DB;
+        $current = (string) $record->oceventid;
+        return in_array($current, ['', (string) $upload->replaces, (string) $upload->oceventid], true)
+            || $DB->record_exists_select(
+                'opencastvideo_uploads',
+                'opencastvideoid = ? AND oceventid = ? AND id < ?',
+                [$record->id, $current, $upload->id]
+            );
     }
 
     /**
@@ -410,7 +476,7 @@ class uploads {
             $acl[] = ['allow' => true, 'action' => 'write', 'role' => $role];
         }
         $seriesid = $client->create_series($title, $acl);
-        access::remember_series((int) $course->id, $seriesid, $title, (int) $upload->userid);
+        access::remember_series((int) $course->id, $seriesid, $title, (int) $upload->userid, true);
         return $seriesid;
     }
 
@@ -442,7 +508,8 @@ class uploads {
     /**
      * Shows the recording in its activity.
      *
-     * An activity that shows a video already keeps it until the new one can be watched.
+     * An activity that shows a video already keeps it until the new one can be watched. It also keeps a video that somebody has
+     * chosen in the meantime.
      *
      * @param \stdClass $upload
      * @param bool $ready
@@ -450,12 +517,13 @@ class uploads {
     private static function attach(\stdClass $upload, bool $ready): void {
         global $DB;
         $record = $DB->get_record('opencastvideo', ['id' => $upload->opencastvideoid]);
-        if (!$record) {
+        if (!$record || !self::is_allowed($upload)) {
             return;
         }
+        $replace = $ready ? self::is_unchanged($upload, $record) : !$record->oceventid;
         if ($record->displaymode === activity::MODE_SERIES && !$record->ocseriesid) {
             $DB->set_field('opencastvideo', 'ocseriesid', $upload->ocseriesid, ['id' => $record->id]);
-        } else if ($record->displaymode === activity::MODE_SINGLE && ($ready || !$record->oceventid)) {
+        } else if ($record->displaymode === activity::MODE_SINGLE && $replace) {
             $DB->set_field('opencastvideo', 'oceventid', $upload->oceventid, ['id' => $record->id]);
         }
         $titles = [];
@@ -505,6 +573,7 @@ class uploads {
      */
     private static function fail(\stdClass $upload, string $reason): void {
         self::change($upload, ['status' => self::FAILED, 'error' => $reason]);
+        self::delete_files((int) $upload->id);
         self::tell($upload, 'uploadfailed');
     }
 

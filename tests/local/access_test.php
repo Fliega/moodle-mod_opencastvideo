@@ -72,6 +72,37 @@ final class access_test extends testcase {
     }
 
     /**
+     * A series that is only shown in the course does not take recordings, one that an upload has made does.
+     */
+    public function test_upload_to_series(): void {
+        global $DB;
+        $teacher = $this->login('teacher');
+        $access = new access($this->course->id, $teacher);
+        access::remember_series($this->course->id, fake_opencast::FOREIGN_SERIES, 'Central', $teacher);
+        access::remember_series($this->course->id, fake_opencast::SERIES, 'Algorithms', $teacher, true);
+        $this->assertTrue($access->can_use_series(fake_opencast::FOREIGN_SERIES));
+        $this->assertFalse($access->can_upload_to_series(fake_opencast::FOREIGN_SERIES));
+        $this->assertTrue($access->can_upload_to_series(fake_opencast::SERIES));
+        $this->assertSame([fake_opencast::SERIES => 'Algorithms'], $access->own_series(true));
+        $this->assertTrue((new access($this->course->id, get_admin()->id))->can_upload_to_series(fake_opencast::FOREIGN_SERIES));
+        // The same through an activity that shows the series.
+        $activity = $this->activity(['displaymode' => 'series', 'ocseriesid' => fake_opencast::FOREIGN_SERIES, 'oceventid' => '']);
+        $page = new \mod_opencastvideo\output\studio($activity, null, $teacher);
+        $data = $page->export_for_template(new \core\output\core_renderer(new \moodle_page(), RENDERER_TARGET_GENERAL));
+        $this->assertSame([null, true], [$data['upload'], $data['foreign']]);
+        $clip = ['name' => 'a.mp4', 'size' => 1, 'kind' => 'presenter', 'title' => '', 'duration' => 1];
+        try {
+            \mod_opencastvideo\local\uploads::start($activity, $teacher, [
+                'title' => 'A', 'presenter' => '', 'seriesid' => '', 'workflow' => '', 'clips' => [$clip],
+            ]);
+            $this->fail('The series belongs to somebody else');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_noaccess', $e->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('opencastvideo_uploads'));
+    }
+
+    /**
      * The form offers what may be used, and nothing else.
      */
     public function test_choices(): void {

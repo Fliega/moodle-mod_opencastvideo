@@ -198,6 +198,7 @@ class tokens {
             !$maker || $maker->deleted || $maker->suspended
             || !$course->visible || !$activity->cm->visible
             || !$activity->can('createguestlink', (int) $maker->id)
+            || !can_access_course($course, $maker, '', true)
         ) {
             return null;
         }

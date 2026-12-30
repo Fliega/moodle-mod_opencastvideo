@@ -129,6 +129,10 @@ class manifest {
      * @return string[] Names by code
      */
     public static function languages(activity $activity, \stdClass $event): array {
+        if ($event->status !== library::READY) {
+            // Opencast shows the recording to nobody, so its words stay here too.
+            return [];
+        }
         $list = [];
         foreach (index::languages($event->oceventid) as $code) {
             $list[$code] = index::language_name($code);
@@ -148,6 +152,9 @@ class manifest {
      * @return array[] With start and end in milliseconds, and text
      */
     public static function cues(activity $activity, \stdClass $event, string $lang): array {
+        if ($event->status !== library::READY) {
+            return [];
+        }
         return index::cues($event->oceventid, $lang) ?: enrichment::translated_cues($activity->id, $event->oceventid, $lang);
     }
 }

@@ -238,6 +238,9 @@ class library {
             $changed['timemodified'] = $now;
         }
         $DB->update_record('opencastvideo_events', $changed + ['id' => $row->id, 'timechecked' => $now]);
+        if (($changed['status'] ?? '') === self::UNPUBLISHED) {
+            self::forget_content($row);
+        }
     }
 
     /**
@@ -263,6 +266,7 @@ class library {
         // Opencast needs a moment until it knows a new upload.
         if ($row->status !== self::PROCESSING || $row->timemodified < $now - HOURSECS) {
             $DB->update_record('opencastvideo_events', ['id' => $row->id, 'status' => self::MISSING, 'timemodified' => $now]);
+            self::forget_content($row);
         }
     }
 
@@ -287,12 +291,23 @@ class library {
             0,
             self::MAX_EVENTS
         );
-        $storage = get_file_storage();
         foreach ($rows as $row) {
-            $storage->delete_area_files(\core\context\system::instance()->id, 'mod_opencastvideo', previews::FILEAREA, $row->id);
-            $DB->delete_records('opencastvideo_index', ['oceventid' => $row->oceventid]);
+            self::forget_content($row);
             $DB->delete_records('opencastvideo_events', ['id' => $row->id]);
         }
+    }
+
+    /**
+     * Deletes the captions, the texts of the slides and the picture of a video. They are read again if it comes back.
+     *
+     * @param \stdClass $row Row of the video, with id and oceventid
+     */
+    private static function forget_content(\stdClass $row): void {
+        global $DB;
+        $context = \core\context\system::instance();
+        get_file_storage()->delete_area_files($context->id, 'mod_opencastvideo', previews::FILEAREA, (int) $row->id);
+        $DB->delete_records('opencastvideo_index', ['oceventid' => $row->oceventid]);
+        $DB->set_field('opencastvideo_events', 'timeindexed', 0, ['id' => $row->id]);
     }
 
     /**

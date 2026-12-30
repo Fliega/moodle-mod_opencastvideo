@@ -91,6 +91,7 @@
         <ul class="ocv-uploads" data-region="uploads" aria-live="polite" hidden></ul>
     </section>
     {{/upload}}
+    {{#foreign}}<section class="ocv-section"><p class="mb-0"><i class="fa fa-circle-info" aria-hidden="true"></i> {{#str}} upload_foreign, mod_opencastvideo {{/str}}</p></section>{{/foreign}}
     {{#waiting}}<div class="ocv-empty"><span class="ocv-emptyicon ocv-pulse" aria-hidden="true"><i class="fa fa-gears"></i></span><h2>{{#str}} processing_title, mod_opencastvideo {{/str}}</h2><p>{{#str}} processing_teacher, mod_opencastvideo {{/str}}</p></div>{{/waiting}}
     {{#video}}
     <section class="ocv-section" id="chapters">

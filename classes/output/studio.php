@@ -62,13 +62,18 @@ class studio implements \core\output\renderable, \core\output\templatable {
         $canupload = !$this->activity->is_hub()
             && has_capability('mod/opencastvideo:upload', $course, $this->userid)
             && \core\di::get(api_client::class)->is_configured();
+        $record = $this->activity->record;
+        $access = new access($this->activity->courseid, $this->userid);
+        $foreign = $canupload && $record->displaymode === activity::MODE_SERIES && $record->ocseriesid
+            && !$access->can_upload_to_series($record->ocseriesid);
         $ready = $this->event && $this->event->status === library::READY;
         $events = $this->activity->is_hub() ? [] : array_values(library::events($this->activity));
         $data = [
             'cmid' => (int) $this->activity->cm->id,
             'viewurl' => $this->activity->url('view', $this->event ? ['e' => $this->event->oceventid] : [])->out(false),
             'hub' => $this->activity->is_hub(),
-            'upload' => $canupload ? $this->upload() : null,
+            'upload' => $canupload && !$foreign ? $this->upload() : null,
+            'foreign' => $canupload && $foreign,
             'video' => $ready ? $this->video() : null,
             'waiting' => $this->event && !$ready,
             'videos' => count($events) > 1 ? array_map(fn(\stdClass $event): array => [
@@ -112,7 +117,8 @@ class studio implements \core\output\renderable, \core\output\templatable {
         $fixed = $this->activity->record->displaymode === activity::MODE_SERIES ? (string) $this->activity->record->ocseriesid : '';
         $series = [];
         if ($fixed === '') {
-            foreach ((new access($this->activity->courseid, $this->userid))->own_series() as $id => $title) {
+            $access = new access($this->activity->courseid, $this->userid);
+            foreach ($access->own_series(!$access->is_unlimited()) as $id => $title) {
                 $series[] = ['id' => $id, 'title' => $title];
             }
             $series[] = ['id' => '', 'title' => get_string('upload_newseries', 'mod_opencastvideo')];

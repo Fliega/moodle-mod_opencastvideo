@@ -56,6 +56,17 @@ Feature: Teachers add and prepare videos
     And I click on "No" "button" in the "[data-region='overlay']" "css_element"
     And I should see "100%" in the "[data-region='overlay']" "css_element"
 
+  @accessibility
+  Scenario: A series of others is shown, but takes no uploads
+    Given the following "activities" exist:
+      | activity      | name     | course | idnumber | displaymode | ocseriesid        | oceventid |
+      | opencastvideo | Lectures | ALGO   | v1       | series      | series-algorithms |           |
+    When I am on the "Lectures" "opencastvideo activity" page logged in as teacher
+    And I follow "Studio"
+    Then I should see "This activity shows a series that belongs to others"
+    And I should not see "Upload a recording"
+    And the page should meet accessibility standards
+
   Scenario: Upload a recording into an empty activity
     Given the following "activities" exist:
       | activity      | name      | course | idnumber | oceventid |

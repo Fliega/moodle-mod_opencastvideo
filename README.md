@@ -81,8 +81,8 @@ Figures of version 1.0.0, measured in December 2026.
 
 | What | How much |
 | --- | --- |
-| Unit tests | @@UNIT@@, on Moodle 4.5 and 5.3, each on PostgreSQL, MariaDB and MySQL 8.4 |
-| Browser tests | 12 scenarios with 195 steps, on Moodle 4.5 and 5.3, each in Chrome and Firefox, with accessibility checks (axe) of the main pages |
+| Unit tests | 82 tests with 532 checks, on Moodle 4.5 and 5.3, each on PostgreSQL, MariaDB and MySQL 8.4 |
+| Browser tests | 13 scenarios with 206 steps, on Moodle 4.5 and 5.3, each in Chrome and Firefox, with accessibility checks (axe) of the main pages |
 | Real server | Playing, upload, joining of clips, captions, slides and signed addresses with Opencast 19 |
 | Realistic course | 302 learners, a recording of 30 minutes with 60 questions, 777 progress rows, about 1,600 votes |
 | Server time with 302 learners | 0.10 to 0.19 seconds for watch page, course videos, studio and watch report, Moodle 5.3 on PostgreSQL |
@@ -142,7 +142,8 @@ described in the [test plan](docs/TEST_PLAN.md).
 
 - The password of Opencast stays on the server. Browsers get only addresses of single files, signed for a limited time if
   signing is switched on.
-- With separate groups, questions, moments and the report show only the own groups.
+- With separate groups, questions, replies, moments, poll results and the report show only the own groups. The curve of the class above
+  the time bar counts everybody, has no names and appears from five people on.
 - Notes are private. Teachers see totals of polls, never who chose what.
 - Watch progress, notes, questions, votes and podcast addresses are part of privacy exports and are deleted on request.
 - Nothing goes to an AI service unless an administrator switches it on and a teacher asks for a text. Then the captions are

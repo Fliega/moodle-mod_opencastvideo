@@ -152,6 +152,25 @@ final class library_test extends testcase {
         $this->assertSame(library::MISSING, library::get_event(fake_opencast::SECOND)->status);
     }
     /**
+     * The words of a recording that Opencast has taken back can no longer be read.
+     */
+    public function test_taken_back(): void {
+        global $DB;
+        $activity = $this->activity();
+        $event = library::get_event(fake_opencast::LECTURE);
+        $this->assertTrue(index::ensure($event));
+        $lang = (string) array_key_first(manifest::languages($activity, $event));
+        $this->assertNotSame([], manifest::cues($activity, $event, $lang));
+        unset($this->server->events[fake_opencast::LECTURE]);
+        \cache::make('mod_opencastvideo', 'episodes')->purge();
+        $event = library::refresh_event(fake_opencast::LECTURE);
+        $this->assertSame(library::MISSING, $event->status);
+        $this->assertSame(0, $DB->count_records('opencastvideo_index', ['oceventid' => fake_opencast::LECTURE]));
+        $this->assertSame([[], []], [manifest::languages($activity, $event), manifest::cues($activity, $event, $lang)]);
+        $this->assertNull(\mod_opencastvideo\local\previews::file($event));
+    }
+
+    /**
      * Captions of a video that no activity shows are deleted after a week, those in use stay.
      */
     public function test_clean_up(): void {

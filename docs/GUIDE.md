@@ -169,6 +169,10 @@ Teachers can use series that belong to courses where they may edit. A new series
 Opencast has roles for persons, enter the pattern as *Role of a person*; teachers can then also use series where Opencast lets
 this role write. The capability *Use every video and series in Opencast* removes this limit; by default only managers have it.
 
+Showing a series does not give the right to add recordings to it, because a new recording appears in every activity that shows the
+series. Teachers can upload into series that an upload in one of their courses has made, and into series where Opencast lets their role
+write. For all others, the studio says that the series belongs to others.
+
 ### AI service
 
 Off by default. Choose the AI provider of Moodle, or a service with an OpenAI compatible interface, for example Ollama on your

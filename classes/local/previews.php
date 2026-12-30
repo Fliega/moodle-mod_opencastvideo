@@ -46,7 +46,7 @@ class previews {
      * @return \stored_file|null
      */
     public static function file(\stdClass $event): ?\stored_file {
-        if (!$event->preview) {
+        if (!$event->preview || in_array($event->status, [library::MISSING, library::UNPUBLISHED], true)) {
             return null;
         }
         $context = \core\context\system::instance();

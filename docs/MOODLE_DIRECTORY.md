@@ -67,7 +67,7 @@ If an administrator switches it on, a teacher can ask for a summary, study cards
 
 ### Tests
 
-Version 1.0.0 was checked with @@UNITSHORT@@ on Moodle 4.5 and 5.3 (PostgreSQL, MariaDB and MySQL), 12 browser scenarios in Chrome and Firefox with accessibility checks, a real Opencast 19 server, and a course with 302 learners. These figures do not replace a trial on your own site.
+Version 1.0.0 was checked with 82 unit tests on Moodle 4.5 and 5.3 (PostgreSQL, MariaDB and MySQL), 13 browser scenarios in Chrome and Firefox with accessibility checks, a real Opencast 19 server, and a course with 302 learners. These figures do not replace a trial on your own site.
 
 ## Tags
 
