@@ -1416,6 +1416,10 @@
     min-width: 0;
 }
 
+.ocv-report > .ocv-pick {
+    margin-bottom: 1rem;
+}
+
 .ocv-section {
     margin-bottom: 1.25rem;
     padding: 1.25rem;
