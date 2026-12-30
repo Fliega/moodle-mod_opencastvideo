@@ -92,7 +92,7 @@ class Transcript {
             type: 'search', 'class': 'form-control', placeholder: strings.searchtranscript, 'aria-label': strings.searchtranscript,
         });
         this.info = make('div', {'class': 'ocv-info', role: 'status'});
-        this.language = make('select', {'class': 'form-select custom-select', 'aria-label': strings.captionlanguage, hidden: true});
+        this.language = make('select', {'class': 'form-control form-select', 'aria-label': strings.captionlanguage, hidden: true});
         this.list = make('div', {'class': 'ocv-cues'});
         this.back = make('button', {type: 'button', 'class': 'ocv-back', hidden: true}, [
             icon('location-crosshairs'), make('span', {text: strings.backtonow}),

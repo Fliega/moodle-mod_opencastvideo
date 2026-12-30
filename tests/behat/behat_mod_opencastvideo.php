@@ -78,7 +78,9 @@ class behat_mod_opencastvideo extends behat_base {
      * @param int $second
      */
     public function i_wait_for_second(int $second): void {
-        $this->wait_for_video("v.currentTime >= $second && v.currentTime < $second + 12", "The video is not at second $second");
+        // The video needs this time itself.
+        $condition = "v.currentTime >= $second && v.currentTime < $second + 12";
+        $this->wait_for_video($condition, "The video is not at second $second", $second);
     }
 
     /**
@@ -142,9 +144,10 @@ class behat_mod_opencastvideo extends behat_base {
      *
      * @param string $condition With "v" for the video
      * @param string $error
+     * @param int $more Seconds to wait on top of the usual time
      */
-    private function wait_for_video(string $condition, string $error): void {
-        $this->wait_for("[...document.querySelectorAll('.ocv-player video')].some((v) => $condition)", $error);
+    private function wait_for_video(string $condition, string $error, int $more = 0): void {
+        $this->wait_for("[...document.querySelectorAll('.ocv-player video')].some((v) => $condition)", $error, $more);
     }
 
     /**
@@ -152,9 +155,10 @@ class behat_mod_opencastvideo extends behat_base {
      *
      * @param string $condition
      * @param string $error
+     * @param int $more Seconds to wait on top of the usual time
      */
-    private function wait_for(string $condition, string $error): void {
-        if (!$this->getSession()->wait(self::get_extended_timeout() * 1000, "($condition)")) {
+    private function wait_for(string $condition, string $error, int $more = 0): void {
+        if (!$this->getSession()->wait((self::get_extended_timeout() + $more) * 1000, "($condition)")) {
             throw new ExpectationException($error, $this->getSession());
         }
         $this->wait_for_pending_js();

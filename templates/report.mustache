@@ -49,7 +49,7 @@
 <div class="ocv ocv-report" id="ocv-{{uniqid}}">
     {{#videos.0}}
     <label class="ocv-pick"><span>{{#str}} video, mod_opencastvideo {{/str}}</span>
-        <select class="form-select custom-select" data-action="pick">
+        <select class="form-control form-select" data-action="pick">
             {{#videos}}<option value="{{url}}"{{#selected}} selected{{/selected}}>{{title}}</option>{{/videos}}
         </select>
     </label>

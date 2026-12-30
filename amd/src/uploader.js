@@ -176,7 +176,7 @@ export default class Uploader {
         this.region('drop').classList.toggle('ocv-compact', clips.length > 0);
         this.region('clips').replaceChildren(...clips.map((clip, i) => {
             const kind = make('select', {
-                'class': 'form-select custom-select',
+                'class': 'form-control form-select',
                 'aria-label': `${strings.clip_kind}: ${clip.file.name}`,
             }, [
                 make('option', {value: 'presenter', text: strings.clip_camera, selected: clip.kind === 'presenter'}),
