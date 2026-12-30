@@ -1,0 +1,34 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_opencastvideo/strip
+
+    Time line with chapters, parts that were watched, polls, questions and key moments.
+
+    Example context (json):
+    {}
+}}
+<div class="ocv-strip" data-region="strip" aria-hidden="true">
+    <svg class="ocv-curve" data-region="curve" viewBox="0 0 1000 40" preserveAspectRatio="none"></svg>
+    <div class="ocv-marks" data-region="marks"></div>
+    <div class="ocv-track" data-region="track">
+        <canvas class="ocv-seen" data-region="seen" height="1"></canvas>
+        <div class="ocv-segments" data-region="segments"></div>
+        <div class="ocv-head-now" data-region="now"></div>
+    </div>
+    <div class="ocv-times"><span data-region="clock">0:00</span><span data-region="hover"></span><span data-region="total"></span></div>
+</div>

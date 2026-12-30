@@ -1,0 +1,51 @@
+# Workflow for uploads that consist of several clips.
+#
+# Copy this file to etc/workflows of the admin node. Opencast reads it within a few seconds, a restart is not needed.
+# Then enter "moodle-join-clips" in the settings of Opencast Video in Moodle.
+#
+# If your site uses its own workflow for uploads, change the workflow-id of the last operation.
+id: moodle-join-clips
+title: Join clips from Moodle, then process
+tags:
+  - upload
+displayOrder: 10
+description: |-
+  Joins the clips of the camera and the clips of the slides in their order, then runs the normal workflow for uploads.
+operations:
+  - id: defaults
+    description: Apply default values
+    configurations:
+      - straightToPublishing: true
+      - joinpresenter: false
+      - joinpresentation: false
+
+  - id: inspect
+    description: Read the streams of the clips
+    configurations:
+      - overwrite: false
+      - accept-no-media: false
+
+  - id: concat
+    if: ${joinpresenter}
+    description: Join the clips of the camera
+    configurations:
+      - source-flavor-numbered-files: presenter/part
+      - target-flavor: presenter/source
+      - encoding-profile: concat.work
+      - output-resolution: 1920x1080
+      - output-framerate: 25
+
+  - id: concat
+    if: ${joinpresentation}
+    description: Join the clips of the slides
+    configurations:
+      - source-flavor-numbered-files: presentation/part
+      - target-flavor: presentation/source
+      - encoding-profile: concat.work
+      - output-resolution: 1920x1080
+      - output-framerate: 25
+
+  - id: include
+    description: Process and publish the recording
+    configurations:
+      - workflow-id: schedule-and-upload

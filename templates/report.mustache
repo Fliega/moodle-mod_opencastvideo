@@ -1,0 +1,128 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_opencastvideo/report
+
+    Figures about a video for teachers.
+
+    Example context (json):
+    {
+        "empty": false,
+        "title": "Lecture 5",
+        "videos": [{"title": "Lecture 5", "url": "https://example.com/report.php", "selected": true}],
+        "cards": [{"value": "24 / 30", "label": "Learners who have started"}],
+        "chart": {
+            "viewers": "M0,100 L1000,100 L1000,200 L0,200 Z", "plays": "M0,50 L1000,50", "most": 24,
+            "marks": [{"left": 20, "title": "Example", "time": "4:05"}],
+            "steps": [{"left": 0, "time": "0:00"}],
+            "rows": [{"from": "0:00", "to": "5:00", "viewers": 20, "plays": 24}]
+        },
+        "peaks": [{"time": "4:00 – 5:10", "rate": "2.4 times", "text": "Memoization means", "url": "https://example.com/view.php"}],
+        "polls": [{"time": "4:05", "text": "Is this clear?", "votes": "12 answers", "options": [{"text": "Yes", "count": 9, "percent": 75}]}],
+        "haslearners": true,
+        "learners": {
+            "sort": {
+                "name": {"text": "Name", "url": "#", "state": "ascending", "icon": "arrow-up"},
+                "percent": {"text": "Watched", "url": "#", "state": "none", "icon": ""},
+                "time": {"text": "Last time", "url": "#", "state": "none", "icon": ""}
+            },
+            "rows": [{"name": "Ann Lee", "url": "#", "picture": "", "percent": 38, "started": true, "position": "4:05", "time": "24/09/26, 10:15"}]
+        },
+        "paging": "",
+        "exporturl": "https://example.com/report.php?download=1"
+    }
+}}
+<div class="ocv ocv-report" id="ocv-{{uniqid}}">
+    {{#videos.0}}
+    <label class="ocv-pick"><span>{{#str}} video, mod_opencastvideo {{/str}}</span>
+        <select class="form-select custom-select" data-action="pick">
+            {{#videos}}<option value="{{url}}"{{#selected}} selected{{/selected}}>{{title}}</option>{{/videos}}
+        </select>
+    </label>
+    {{/videos.0}}
+    {{#empty}}<div class="ocv-empty"><span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-chart-line"></i></span><p>{{#str}} report_empty, mod_opencastvideo {{/str}}</p></div>{{/empty}}
+    {{^empty}}
+    <h2>{{title}}</h2>
+    <ul class="ocv-figures">{{#cards}}<li><strong>{{value}}</strong><span>{{label}}</span></li>{{/cards}}</ul>
+    <section class="ocv-section">
+        <header><h2>{{#str}} report_curve, mod_opencastvideo {{/str}}</h2><p>{{#str}} report_curve_text, mod_opencastvideo {{/str}}</p></header>
+        {{#chart}}
+        <div class="ocv-legend" aria-hidden="true"><span class="ocv-key-viewers">{{#str}} report_viewers, mod_opencastvideo {{/str}}</span><span class="ocv-key-plays">{{#str}} report_plays, mod_opencastvideo {{/str}}</span></div>
+        <div class="ocv-chart" aria-hidden="true">
+            <span class="ocv-most">{{most}}</span>
+            <svg viewBox="0 0 1000 200" preserveAspectRatio="none"><path class="ocv-viewers" d="{{viewers}}"></path><path class="ocv-plays" vector-effect="non-scaling-stroke" d="{{plays}}"></path></svg>
+            {{#marks}}<span class="ocv-chartmark" style="left: {{left}}%" title="{{time}} {{title}}"></span>{{/marks}}
+            <div class="ocv-axis">{{#steps}}<span style="left: {{left}}%">{{time}}</span>{{/steps}}</div>
+        </div>
+        <details><summary>{{#str}} report_table, mod_opencastvideo {{/str}}</summary>
+            <table class="table table-sm"><thead><tr><th scope="col">{{#str}} report_part, mod_opencastvideo {{/str}}</th><th scope="col">{{#str}} report_viewers, mod_opencastvideo {{/str}}</th><th scope="col">{{#str}} report_plays, mod_opencastvideo {{/str}}</th></tr></thead>
+            <tbody>{{#rows}}<tr><th scope="row">{{from}} – {{to}}</th><td>{{viewers}}</td><td>{{plays}}</td></tr>{{/rows}}</tbody></table>
+        </details>
+        {{/chart}}
+        {{^chart}}<p class="ocv-info">{{#str}} report_nobody, mod_opencastvideo {{/str}}</p>{{/chart}}
+    </section>
+    {{#peaks.0}}
+    <section class="ocv-section">
+        <header><h2>{{#str}} report_peaks, mod_opencastvideo {{/str}}</h2><p>{{#str}} report_peaks_text, mod_opencastvideo {{/str}}</p></header>
+        <ul class="ocv-rows">{{#peaks}}<li class="ocv-row"><a class="ocv-time" href="{{url}}">{{time}}</a><span class="ocv-grow">{{text}}</span><span class="ocv-badge">{{rate}}</span></li>{{/peaks}}</ul>
+    </section>
+    {{/peaks.0}}
+    {{#polls.0}}
+    <section class="ocv-section">
+        <header><h2>{{#str}} polls, mod_opencastvideo {{/str}}</h2></header>
+        <div class="ocv-shares">
+        {{#polls}}
+            <div><h3><span class="ocv-time">{{time}}</span> {{text}}</h3>
+            {{#options}}<div class="ocv-resultrow"><span>{{text}}</span><span>{{count}} ({{percent}}%)</span><span class="ocv-bar"><span style="width: {{percent}}%"></span></span></div>{{/options}}
+            <small class="ocv-info">{{votes}}</small></div>
+        {{/polls}}
+        </div>
+    </section>
+    {{/polls.0}}
+    <section class="ocv-section">
+        <header class="ocv-withaction"><h2>{{#str}} report_learners, mod_opencastvideo {{/str}}</h2>{{#haslearners}}<a class="btn btn-secondary btn-sm" href="{{exporturl}}"><i class="fa fa-download" aria-hidden="true"></i> CSV</a>{{/haslearners}}</header>
+        {{#haslearners}}
+        {{#learners}}
+        <div class="ocv-tablewrap"><table class="table"><thead><tr>
+            {{#sort}}
+            {{#name}}<th scope="col" aria-sort="{{state}}"><a href="{{url}}">{{text}}</a>{{#icon}} <i class="fa fa-{{icon}}" aria-hidden="true"></i>{{/icon}}</th>{{/name}}
+            {{#percent}}<th scope="col" aria-sort="{{state}}"><a href="{{url}}">{{text}}</a>{{#icon}} <i class="fa fa-{{icon}}" aria-hidden="true"></i>{{/icon}}</th>{{/percent}}
+            <th scope="col">{{#str}} report_position, mod_opencastvideo {{/str}}</th>
+            {{#time}}<th scope="col" aria-sort="{{state}}"><a href="{{url}}">{{text}}</a>{{#icon}} <i class="fa fa-{{icon}}" aria-hidden="true"></i>{{/icon}}</th>{{/time}}
+            {{/sort}}
+        </tr></thead><tbody>
+            {{#rows}}<tr><th scope="row">{{{picture}}} <a href="{{url}}">{{name}}</a></th>
+            <td>{{#started}}<span class="ocv-bar"><span style="width: {{percent}}%"></span></span> {{percent}}%{{/started}}{{^started}}<span class="ocv-info">{{#str}} report_notstarted, mod_opencastvideo {{/str}}</span>{{/started}}</td>
+            <td>{{position}}</td><td>{{time}}</td></tr>{{/rows}}
+        </tbody></table></div>
+        {{/learners}}
+        {{{paging}}}
+        {{/haslearners}}
+        {{^haslearners}}<p class="ocv-info">{{#str}} report_nolearners, mod_opencastvideo {{/str}}</p>{{/haslearners}}
+    </section>
+    {{/empty}}
+</div>
+{{#js}}
+require([], function() {
+    var pick = document.querySelector('#ocv-{{uniqid}} [data-action="pick"]');
+    if (pick) {
+        pick.addEventListener('change', function() {
+            window.location.href = pick.value;
+        });
+    }
+});
+{{/js}}

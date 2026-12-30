@@ -1,0 +1,73 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace mod_opencastvideo\completion;
+
+use mod_opencastvideo\local\activity;
+use mod_opencastvideo\local\progress;
+
+/**
+ * Condition for completion: a part of the video was watched.
+ *
+ * @package    mod_opencastvideo
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class custom_completion extends \core_completion\activity_custom_completion {
+    /**
+     * State of the condition.
+     *
+     * @param string $rule
+     * @return int
+     */
+    public function get_state(string $rule): int {
+        $this->validate_rule($rule);
+        $activity = activity::from_cmid((int) $this->cm->id);
+        $percent = (new progress($activity, (int) $this->userid))->percent();
+        return $percent >= (int) $activity->record->completionwatchpct ? COMPLETION_COMPLETE : COMPLETION_INCOMPLETE;
+    }
+
+    /**
+     * Names of the conditions.
+     *
+     * @return string[]
+     */
+    public static function get_defined_custom_rules(): array {
+        return ['completionwatchpct'];
+    }
+
+    /**
+     * What learners read about the conditions.
+     *
+     * @return string[]
+     */
+    public function get_custom_rule_descriptions(): array {
+        $percent = $this->cm->customdata['customcompletionrules']['completionwatchpct'] ?? 0;
+        return ['completionwatchpct' => get_string('completiondetail:watch', 'mod_opencastvideo', $percent)];
+    }
+
+    /**
+     * Order in which all conditions are shown.
+     *
+     * @return string[]
+     */
+    public function get_sort_order(): array {
+        return ['completionview', 'completionwatchpct', 'completionusegrade', 'completionpassgrade'];
+    }
+}

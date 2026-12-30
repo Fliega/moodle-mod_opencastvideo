@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>thirdparty/paella</location>
+    <name>Paella Player</name>
+    <description>Player for videos with several synchronised streams, bundled with hls.js</description>
+    <version>2.12.16</version>
+    <license>ECL</license>
+    <licenseversion>2.0</licenseversion>
+    <repository>https://github.com/polimediaupv/paella-player</repository>
+    <copyrights>
+      <copyright>Universitat Politècnica de València</copyright>
+    </copyrights>
+  </library>
+</libraries>

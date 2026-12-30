@@ -1,0 +1,1937 @@
+/* Opencast Video. All class names start with "ocv-", nothing here touches elements of Moodle or of the theme. */
+.ocv {
+    --ocv-accent: var(--bs-primary, var(--primary, #0f6cbf));
+    --ocv-link: color-mix(in srgb, var(--ocv-accent) 80%, var(--ocv-text));
+    --ocv-bg: var(--bs-body-bg, #fff);
+    --ocv-soft: var(--bs-tertiary-bg, #f8f9fa);
+    --ocv-text: var(--bs-body-color, #1d2125);
+    --ocv-quiet: var(--bs-secondary-color, #5a646e);
+    --ocv-line: var(--bs-border-color, #dee2e6);
+    --ocv-tint: color-mix(in srgb, var(--ocv-accent) 12%, var(--ocv-bg));
+    --ocv-heat: #f28c28;
+    --ocv-poll: #8e5bd0;
+    --ocv-ask: #1f9d74;
+    --ocv-radius: 0.75rem;
+    position: relative;
+    color: var(--ocv-text);
+}
+
+.ocv h2,
+.ocv h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.ocv h3 {
+    font-size: 1rem;
+}
+
+.ocv ul,
+.ocv ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ocv [hidden] {
+    display: none;
+}
+
+.ocv small,
+.ocv-info {
+    color: var(--ocv-quiet);
+    font-size: 0.875rem;
+}
+
+.ocv-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ocv button:focus-visible,
+.ocv a:focus-visible,
+.ocv summary:focus-visible {
+    outline: 3px solid var(--ocv-accent);
+    outline-offset: 2px;
+}
+
+.ocv-time {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ocv-link);
+    background: var(--ocv-tint);
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0.1rem 0.45rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ocv-badge {
+    display: inline-block;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    padding: 0.05rem 0.55rem;
+    border-radius: 1rem;
+    color: var(--ocv-text);
+    background: var(--ocv-tint);
+}
+
+.ocv-good {
+    background: color-mix(in srgb, #1f9d74 20%, var(--ocv-bg));
+}
+
+.ocv-bad {
+    background: color-mix(in srgb, #d43f3a 20%, var(--ocv-bg));
+}
+
+.ocv-bar {
+    display: block;
+    height: 0.4rem;
+    overflow: hidden;
+    border-radius: 0.2rem;
+    background: var(--ocv-line);
+}
+
+.ocv-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--ocv-accent);
+}
+
+/* Head of the page. */
+.ocv-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.ocv .ocv-title {
+    font-size: 1.35rem;
+    margin-bottom: 0.25rem;
+}
+
+.ocv-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: var(--ocv-quiet);
+}
+
+.ocv-headside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.ocv-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    line-height: 1.25;
+}
+
+.ocv-progress svg {
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: rotate(-90deg);
+}
+
+.ocv-progress circle {
+    fill: none;
+    stroke-width: 3.5;
+    stroke: var(--ocv-line);
+}
+
+.ocv-progress .ocv-ring {
+    stroke: var(--ocv-accent);
+    transition: stroke-dasharray 0.6s ease;
+}
+
+.ocv-progress.ocv-reached .ocv-ring {
+    stroke: #1f9d74;
+}
+
+.ocv-progress small {
+    display: block;
+}
+
+/* Player and panel stand side by side when both fit, else the panel goes below. */
+.ocv-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+.ocv-main {
+    flex: 2.1 1 35rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ocv-panel {
+    flex: 1 1 20rem;
+    position: relative;
+    min-width: 0;
+    min-height: 32rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-bg);
+    overflow: hidden;
+}
+
+.ocv-panelbody {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Stage. */
+.ocv-stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--ocv-radius);
+    background: #0d1117;
+    color: #fff;
+}
+
+.ocv-stage:fullscreen {
+    border-radius: 0;
+}
+
+.ocv-stage .ocv-player {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    --highlight-bg-color: var(--ocv-accent);
+    --highlight-bg-color-hover: color-mix(in srgb, var(--ocv-accent) 75%, #000);
+    --button-background-hover: var(--ocv-accent);
+    --button-background-active: var(--ocv-accent);
+    --main-outline-color: #fff;
+    --popup-title-bar-color: var(--ocv-accent);
+    --slide-marker-elapsed-color: color-mix(in srgb, var(--ocv-accent) 65%, #fff);
+    --elapsed-color: color-mix(in srgb, var(--ocv-accent) 65%, #fff);
+    --scrollbar-thumb-color: var(--ocv-accent);
+    --scrollbar-thumb-color-hover: var(--ocv-accent);
+    --video-container-background-color: #0d1117;
+    --base-video-rect-background-color: #0d1117;
+}
+
+.ocv-poster {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: #0d1117;
+}
+
+.ocv-poster > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+.ocv-poster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.1) 55%);
+}
+
+.ocv-posteractions {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.ocv-posteractions > * {
+    pointer-events: auto;
+}
+
+.ocv-play {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border: 0;
+    border-radius: 50%;
+    font-size: 1.8rem;
+    color: #fff;
+    background: var(--ocv-accent);
+    box-shadow: 0 0.5rem 1.75rem rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease;
+}
+
+.ocv-play .fa {
+    margin: 0;
+    transform: translateX(0.12em);
+}
+
+.ocv-play:hover {
+    transform: scale(1.07);
+}
+
+.ocv-busy .ocv-play .fa {
+    visibility: hidden;
+}
+
+.ocv-busy .ocv-play::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: 2rem;
+    height: 2rem;
+    border: 0.25rem solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: ocv-turn 0.9s linear infinite;
+}
+
+.ocv-resume {
+    position: absolute;
+    bottom: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.ocv-chip {
+    border: 1px solid var(--ocv-line);
+    border-radius: 2rem;
+    padding: 0.25rem 0.9rem;
+    font-size: 0.875rem;
+    color: var(--ocv-text);
+    background: var(--ocv-bg);
+}
+
+.ocv-chip:hover:not(:disabled) {
+    border-color: var(--ocv-accent);
+}
+
+.ocv-chip:disabled {
+    opacity: 0.65;
+}
+
+.ocv-chip[aria-pressed="true"] {
+    color: var(--ocv-link);
+    border-color: var(--ocv-accent);
+    background: var(--ocv-tint);
+}
+
+.ocv-resume .ocv-chip {
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+    background: rgba(13, 17, 23, 0.75);
+}
+
+.ocv-resume .ocv-chip .fa {
+    margin-inline-end: 0.4rem;
+}
+
+.ocv-resume .ocv-chipmain {
+    color: #111;
+    background: #fff;
+}
+
+.ocv-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow: auto;
+    background: rgba(13, 17, 23, 0.82);
+}
+
+.ocv-card {
+    width: 100%;
+    max-width: 30rem;
+    display: grid;
+    gap: 0.75rem;
+    text-align: center;
+    color: #fff;
+}
+
+.ocv-card small {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.ocv-card strong {
+    font-size: 1.25rem;
+}
+
+.ocv-cardactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+}
+
+.ocv-choices {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.ocv-choice {
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 0.6rem;
+    padding: 0.6rem 1rem;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+    transition: background 0.15s ease;
+}
+
+.ocv-choice:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.ocv-resultrow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 1rem;
+    text-align: start;
+    margin-bottom: 0.6rem;
+}
+
+.ocv-resultrow .ocv-bar {
+    grid-column: 1 / -1;
+}
+
+.ocv-poll .ocv-bar {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.ocv-poll .ocv-bar > span {
+    background: #fff;
+}
+
+.ocv-own {
+    font-weight: 700;
+}
+
+.ocv-toast {
+    position: absolute;
+    inset-inline: 0;
+    top: 1rem;
+    z-index: 40;
+    width: fit-content;
+    max-width: 90%;
+    margin-inline: auto;
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    text-align: center;
+    color: #fff;
+    background: rgba(13, 17, 23, 0.9);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s;
+}
+
+.ocv-toast.ocv-shown {
+    opacity: 1;
+    visibility: visible;
+}
+
+.ocv-studio > .ocv-toast {
+    position: fixed;
+    top: 5rem;
+    z-index: 1040;
+}
+
+.ocv-flashing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    pointer-events: none;
+    background: #fff;
+    animation: ocv-flash 0.45s ease-out forwards;
+}
+
+.ocv-listen {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: #0d1117;
+}
+
+.ocv-listen img {
+    max-height: 45%;
+    max-width: 60%;
+    border-radius: 0.6rem;
+    opacity: 0.75;
+}
+
+.ocv-listen p {
+    margin: 0;
+}
+
+.ocv-listen audio {
+    width: 100%;
+    max-width: 34rem;
+}
+
+.ocv-listen .fa {
+    margin-inline-end: 0.4rem;
+}
+
+/* Time line and tools. */
+.ocv-deck {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-bg);
+}
+
+.ocv-strip {
+    position: relative;
+    padding-top: 0.9rem;
+    cursor: pointer;
+}
+
+.ocv-strip.ocv-hascurve {
+    padding-top: 2.4rem;
+}
+
+.ocv-curve {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    width: 100%;
+    height: 2.4rem;
+}
+
+.ocv-curve path {
+    fill: var(--ocv-heat);
+    opacity: 0.3;
+}
+
+.ocv-marks {
+    position: relative;
+    height: 0;
+    z-index: 2;
+}
+
+.ocv-mark {
+    position: absolute;
+    bottom: 0.15rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-inline-start: -0.32rem;
+    border: 2px solid var(--ocv-bg);
+    border-radius: 50%;
+    background: var(--ocv-heat);
+}
+
+.ocv-mark-question {
+    background: var(--ocv-ask);
+}
+
+.ocv-mark-poll {
+    border-radius: 0.15rem;
+    background: var(--ocv-poll);
+}
+
+.ocv-track {
+    position: relative;
+    height: 0.85rem;
+}
+
+.ocv-segments {
+    display: flex;
+    gap: 3px;
+    height: 0.5rem;
+}
+
+.ocv-segment {
+    flex-basis: 0;
+    min-width: 2px;
+    overflow: hidden;
+    border-radius: 0.2rem;
+    background: var(--ocv-line);
+}
+
+.ocv-segment > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--ocv-accent);
+}
+
+.ocv-seen {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    width: 100%;
+    height: 3px;
+    color: var(--ocv-link);
+    image-rendering: pixelated;
+    border-radius: 2px;
+    background: var(--ocv-line);
+}
+
+.ocv-head-now {
+    position: absolute;
+    top: -0.2rem;
+    inset-inline-start: 0;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-inline-start: -0.45rem;
+    border: 3px solid var(--ocv-bg);
+    border-radius: 50%;
+    background: var(--ocv-accent);
+    box-shadow: 0 0 0 1px var(--ocv-accent);
+}
+
+.ocv-times {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ocv-quiet);
+}
+
+.ocv-times span:nth-child(2) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ocv-tools,
+.ocv-toolgroup {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+.ocv-toolgroup {
+    justify-content: start;
+}
+
+.ocv-tools {
+    margin-top: 0.6rem;
+}
+
+.ocv-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.75rem;
+    border: 0;
+    border-radius: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--ocv-text);
+    background: transparent;
+}
+
+.ocv-tool .fa {
+    margin: 0;
+}
+
+.ocv-tool:hover {
+    background: var(--ocv-tint);
+}
+
+.ocv-tool[aria-pressed="true"] {
+    color: var(--ocv-link);
+    background: var(--ocv-tint);
+}
+
+.ocv-toolmain {
+    font-weight: 600;
+    background: var(--ocv-tint);
+}
+
+.ocv-chapters {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.2rem 0.2rem 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.ocv-chapter {
+    flex: 0 0 auto;
+    display: grid;
+    gap: 0.3rem;
+    justify-items: start;
+    max-width: 14rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: 0.6rem;
+    text-align: start;
+    font-size: 0.9rem;
+    color: var(--ocv-text);
+    background: var(--ocv-bg);
+}
+
+.ocv-chapter:hover,
+.ocv-chapter[aria-current] {
+    border-color: var(--ocv-accent);
+}
+
+.ocv-chapter[aria-current] {
+    background: var(--ocv-tint);
+}
+
+/* Panel. */
+.ocv-tabs {
+    flex: none;
+    display: flex;
+    overflow-x: auto;
+    padding: 0 0.25rem;
+    border-bottom: 1px solid var(--ocv-line);
+    scrollbar-width: none;
+}
+
+.ocv-tabs button {
+    flex: 1 0 auto;
+    padding: 0.8rem 0.4rem 0.65rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 0.9rem;
+    color: var(--ocv-quiet);
+    background: none;
+}
+
+.ocv-tabs button:hover {
+    color: var(--ocv-text);
+}
+
+.ocv-tabs button:focus-visible {
+    outline-offset: -3px;
+}
+
+.ocv-tabs [aria-selected="true"] {
+    font-weight: 600;
+    color: var(--ocv-link);
+    border-bottom-color: var(--ocv-accent);
+}
+
+.ocv-count {
+    margin-inline-start: 0.1rem;
+    padding: 0 0.35rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    background: var(--ocv-tint);
+}
+
+.ocv-pane {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.ocv-panehead {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem;
+}
+
+.ocv-panehead select {
+    flex: 0 1 40%;
+    min-width: 0;
+}
+
+.ocv-searchbox,
+.ocv-hubsearch {
+    position: relative;
+    flex: 1;
+}
+
+.ocv-searchbox .fa,
+.ocv-hubsearch .fa {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: 0.8rem;
+    margin: 0;
+    transform: translateY(-50%);
+    color: var(--ocv-quiet);
+}
+
+.ocv-searchbox .form-control,
+.ocv-hubsearch .form-control {
+    padding-inline-start: 2.3rem;
+}
+
+.ocv-pane > .ocv-info {
+    padding: 0 0.9rem;
+}
+
+.ocv-cues,
+.ocv-list,
+.ocv-slides,
+.ocv-summary {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.5rem;
+    scrollbar-width: thin;
+}
+
+.ocv-cue {
+    display: grid;
+    grid-template-columns: 4.2rem 1fr;
+    align-items: baseline;
+    width: 100%;
+    padding: 0.4rem 0.4rem;
+    border: 0;
+    border-radius: 0.5rem;
+    text-align: start;
+    color: var(--ocv-text);
+    background: none;
+}
+
+.ocv-cue .ocv-time {
+    justify-self: start;
+    color: var(--ocv-quiet);
+    background: none;
+    padding-inline: 0.2rem;
+}
+
+.ocv-cue:hover {
+    background: var(--ocv-soft);
+}
+
+.ocv-cue[aria-current] {
+    background: var(--ocv-tint);
+}
+
+.ocv-cue[aria-current] .ocv-time {
+    color: var(--ocv-link);
+}
+
+.ocv mark {
+    padding: 0;
+    color: #111;
+    background: #ffd76a;
+}
+
+.ocv-back {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 1rem;
+    border: 0;
+    border-radius: 2rem;
+    font-size: 0.9rem;
+    color: #fff;
+    background: var(--ocv-accent);
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
+    transform: translateX(-50%);
+}
+
+.ocv-back .fa {
+    margin: 0;
+}
+
+.ocv-nothing {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--ocv-quiet);
+}
+
+.ocv-slides {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    align-content: start;
+    gap: 0.6rem;
+}
+
+.ocv-slide {
+    position: relative;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--ocv-line);
+    border-radius: 0.6rem;
+    text-align: start;
+    color: var(--ocv-text);
+    background: var(--ocv-soft);
+}
+
+.ocv-slide:hover,
+.ocv-slide[aria-current] {
+    border-color: var(--ocv-accent);
+}
+
+.ocv-slide img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.ocv-slide .ocv-time {
+    position: absolute;
+    top: 0.3rem;
+    inset-inline-start: 0.3rem;
+    color: #fff;
+    background: rgba(13, 17, 23, 0.8);
+}
+
+.ocv-slidetext {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0.35rem 0.5rem;
+    font-size: 0.8rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.ocv-summary {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    padding: 1rem;
+}
+
+.ocv-flash {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    min-height: 10rem;
+    margin-top: 0.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    text-align: center;
+    background: var(--ocv-soft);
+}
+
+.ocv-flash p {
+    margin: 0;
+}
+
+.ocv-flashnav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+}
+
+.ocv-form {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+}
+
+.ocv-pane > .ocv-form {
+    border-bottom: 1px solid var(--ocv-line);
+}
+
+.ocv-formrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ocv-export {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    border-top: 1px solid var(--ocv-line);
+    font-size: 0.875rem;
+}
+
+.ocv-item {
+    padding: 0.7rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: 0.6rem;
+}
+
+.ocv-item + .ocv-item {
+    margin-top: 0.5rem;
+}
+
+.ocv-item p,
+.ocv-reply p {
+    margin: 0.35rem 0 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ocv-item > img {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    border-radius: 0.4rem;
+}
+
+.ocv-itemhead,
+.ocv-itemfoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ocv-itemfoot {
+    margin-top: 0.6rem;
+}
+
+.ocv-itemtools {
+    display: inline-flex;
+    margin-inline-start: auto;
+}
+
+.ocv-small {
+    min-width: 2rem;
+    min-height: 2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    color: var(--ocv-quiet);
+    background: none;
+}
+
+.ocv-small .fa {
+    margin: 0;
+}
+
+.ocv-small:hover:not(:disabled) {
+    color: var(--ocv-text);
+    background: var(--ocv-tint);
+}
+
+.ocv-small:disabled {
+    opacity: 0.35;
+}
+
+.ocv-avatar {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+}
+
+.ocv-resolved {
+    background: var(--ocv-soft);
+}
+
+.ocv-replies {
+    margin-top: 0.6rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--ocv-tint);
+}
+
+.ocv-reply + .ocv-reply {
+    margin-top: 0.6rem;
+}
+
+.ocv-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0.75rem 0;
+}
+
+.ocv-fresh {
+    animation: ocv-fresh 2s ease-out;
+}
+
+/* Lists of videos. */
+.ocv-playlist {
+    margin-top: 1.75rem;
+}
+
+.ocv-playlist ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.ocv-playlist a {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.5rem;
+    border-radius: 0.6rem;
+    color: var(--ocv-text);
+    text-decoration: none;
+}
+
+.ocv-playlist a:hover {
+    background: var(--ocv-soft);
+}
+
+.ocv-playlist .ocv-current a {
+    background: var(--ocv-tint);
+}
+
+.ocv-playtitle {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ocv-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    align-self: start;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    color: rgba(255, 255, 255, 0.6);
+    background: #1b2430;
+}
+
+.ocv-thumb img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ocv-thumb > .fa {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.ocv-length {
+    position: absolute;
+    bottom: 0.6rem;
+    inset-inline-end: 0.4rem;
+    padding: 0 0.35rem;
+    border-radius: 0.3rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    background: rgba(13, 17, 23, 0.85);
+}
+
+.ocv-thumb .ocv-bar {
+    position: absolute;
+    bottom: 0;
+    inset-inline: 0;
+    height: 0.3rem;
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+/* Course hub. */
+.ocv-hubtop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.ocv-hubsearch {
+    flex: 1 1 18rem;
+}
+
+.ocv-hubsearch .form-control {
+    height: 3rem;
+    border-radius: 2rem;
+}
+
+.ocv-continue {
+    display: grid;
+    grid-template-columns: 11rem 1fr auto;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    padding: 0.9rem;
+    border-radius: var(--ocv-radius);
+    color: var(--ocv-text);
+    text-decoration: none;
+    background: var(--ocv-tint);
+}
+
+.ocv-continue:hover {
+    color: var(--ocv-text);
+    text-decoration: none;
+}
+
+.ocv-continue:hover strong {
+    text-decoration: underline;
+}
+
+.ocv-continuetext {
+    display: grid;
+}
+
+.ocv-continuetext strong {
+    font-size: 1.15rem;
+}
+
+.ocv-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1.25rem;
+}
+
+.ocv-videocard {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-bg);
+    transition: box-shadow 0.15s ease;
+}
+
+.ocv-videocard:hover {
+    box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.14);
+}
+
+.ocv-videocard > .ocv-thumb {
+    border-radius: 0;
+    align-self: stretch;
+}
+
+.ocv-cardtext {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem 1rem;
+}
+
+.ocv-videocard .ocv-cardtext h2 a {
+    color: var(--ocv-text);
+    overflow-wrap: anywhere;
+}
+
+.ocv-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.ocv-sublist {
+    margin-top: 0.35rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--ocv-line);
+    font-size: 0.9rem;
+}
+
+.ocv-sublist li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.ocv-sublist span {
+    color: var(--ocv-quiet);
+    font-variant-numeric: tabular-nums;
+}
+
+.ocv-podcast {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+}
+
+.ocv-podcast > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.ocv-podcast p {
+    margin: 0.25rem 0 0.75rem;
+}
+
+.ocv-hits ul {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.ocv-hit {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 1rem;
+    padding: 0.6rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    color: var(--ocv-text);
+    text-decoration: none;
+}
+
+.ocv-hit:hover {
+    border-color: var(--ocv-accent);
+    color: var(--ocv-text);
+    text-decoration: none;
+}
+
+.ocv-hittext {
+    display: grid;
+    align-content: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ocv-hits.ocv-busy {
+    opacity: 0.6;
+}
+
+/* Empty pages. */
+.ocv-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    padding: 3.5rem 1.25rem;
+    border: 1px dashed var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    text-align: center;
+}
+
+.ocv-empty p {
+    max-width: 34rem;
+    margin: 0;
+    color: var(--ocv-quiet);
+}
+
+.ocv-emptyicon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    font-size: 1.6rem;
+    color: var(--ocv-link);
+    background: var(--ocv-tint);
+}
+
+.ocv-emptyicon .fa {
+    margin: 0;
+}
+
+.ocv-emptyactions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+}
+
+.ocv-pulse {
+    animation: ocv-pulse 1.8s ease-in-out infinite;
+}
+
+/* Studio and report. */
+.ocv-studiohead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.ocv-pick {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 100%;
+    margin: 0;
+}
+
+.ocv-pick select {
+    min-width: 0;
+}
+
+.ocv-section {
+    margin-bottom: 1.25rem;
+    padding: 1.25rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-bg);
+    scroll-margin-top: 5rem;
+}
+
+.ocv-section > header {
+    margin-bottom: 1rem;
+}
+
+.ocv-section > header p {
+    margin: 0.2rem 0 0;
+    color: var(--ocv-quiet);
+}
+
+.ocv-withaction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ocv-drop {
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    margin: 0;
+    padding: 2.25rem 1rem;
+    border: 2px dashed var(--ocv-line);
+    border-radius: var(--ocv-radius);
+    text-align: center;
+    cursor: pointer;
+    background: var(--ocv-soft);
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ocv-drop .fa {
+    margin: 0 0 0.4rem;
+    font-size: 2.25rem;
+    color: var(--ocv-link);
+}
+
+.ocv-drop:hover,
+.ocv-drop:focus-within,
+.ocv-drop.ocv-over {
+    border-color: var(--ocv-accent);
+    background: var(--ocv-tint);
+}
+
+.ocv-drop.ocv-compact {
+    padding: 0.9rem;
+}
+
+.ocv-drop.ocv-compact .fa {
+    display: none;
+}
+
+.ocv-clips {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.ocv .ocv-clips {
+    margin-top: 1rem;
+}
+
+.ocv-clips li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--ocv-line);
+    border-radius: 0.6rem;
+}
+
+.ocv-clips select {
+    width: auto;
+}
+
+.ocv-clips .form-control {
+    flex: 1 1 10rem;
+    width: auto;
+}
+
+.ocv-clipname {
+    flex: 2 1 12rem;
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ocv-fault {
+    font-weight: 600;
+    color: var(--ocv-text);
+}
+
+.ocv-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem 1rem;
+    margin: 0.75rem 0;
+}
+
+.ocv-fields label {
+    margin: 0;
+    font-weight: 600;
+}
+
+.ocv-fields .form-control,
+.ocv-fields select {
+    width: 100%;
+    margin-top: 0.25rem;
+}
+
+.ocv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.ocv-uploading {
+    padding: 1.25rem;
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-soft);
+}
+
+.ocv-uploading .ocv-bar {
+    height: 0.75rem;
+    margin: 0.75rem 0;
+}
+
+.ocv .ocv-uploads {
+    margin-top: 1rem;
+}
+
+.ocv-uploads li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--ocv-line);
+}
+
+.ocv-uploads li > span {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ocv-uploads .ocv-upload-processing .fa-gears {
+    animation: ocv-pulse 1.8s ease-in-out infinite;
+}
+
+.ocv-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0;
+}
+
+.ocv-row > .form-control {
+    flex: 1;
+    min-width: 0;
+}
+
+.ocv-row > .ocv-timefield,
+.ocv-copyrow > .ocv-timefield.form-control {
+    flex: 0 0 6rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.ocv-grow {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ocv-pollform {
+    margin: 0.5rem 0;
+    padding: 1rem;
+    border-radius: 0.6rem;
+    background: var(--ocv-soft);
+}
+
+.ocv-pollform .ocv-filter {
+    padding: 0 0 0.5rem;
+}
+
+.ocv-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.5rem;
+}
+
+.ocv-shares {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1.5rem;
+}
+
+.ocv-wide {
+    grid-column: 1 / -1;
+}
+
+.ocv-copyrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.ocv-copyrow > .form-control {
+    flex: 1 1 14rem;
+    width: auto;
+}
+
+.ocv-copyrow > select {
+    flex: 0 1 16rem;
+    width: auto;
+}
+
+.ocv-text {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ocv-line);
+}
+
+.ocv-text textarea {
+    margin-top: 0.5rem;
+}
+
+.ocv .ocv-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0 1.25rem;
+}
+
+.ocv-figures li {
+    display: grid;
+    padding: 1rem;
+    border-radius: var(--ocv-radius);
+    background: var(--ocv-tint);
+}
+
+.ocv-figures strong {
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+.ocv-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    font-size: 0.875rem;
+}
+
+.ocv-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 1rem;
+    height: 0.7rem;
+    margin-inline-end: 0.4rem;
+    border-radius: 0.15rem;
+    background: color-mix(in srgb, var(--ocv-accent) 45%, var(--ocv-bg));
+}
+
+.ocv-legend .ocv-key-plays::before {
+    height: 0.2rem;
+    margin-bottom: 0.25rem;
+    background: var(--ocv-heat);
+}
+
+.ocv-chart {
+    position: relative;
+    margin: 1.9rem 0 2.25rem;
+}
+
+.ocv-chart svg {
+    display: block;
+    width: 100%;
+    height: 12rem;
+    border-bottom: 1px solid var(--ocv-line);
+}
+
+.ocv-chart .ocv-viewers {
+    fill: color-mix(in srgb, var(--ocv-accent) 45%, var(--ocv-bg));
+}
+
+.ocv-chart .ocv-plays {
+    fill: none;
+    stroke: var(--ocv-heat);
+    stroke-width: 2.5;
+}
+
+.ocv-chartmark {
+    position: absolute;
+    top: 0;
+    height: 12rem;
+    border-left: 1px dashed var(--ocv-quiet);
+}
+
+.ocv-most {
+    position: absolute;
+    top: -1.4rem;
+    inset-inline-start: 0;
+    font-size: 0.8rem;
+    color: var(--ocv-quiet);
+}
+
+.ocv-axis span {
+    position: absolute;
+    top: 12.2rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ocv-quiet);
+    transform: translateX(-50%);
+}
+
+.ocv-axis span:first-child {
+    transform: none;
+}
+
+.ocv-axis span:last-child {
+    transform: translateX(-100%);
+}
+
+.ocv-tablewrap {
+    overflow-x: auto;
+}
+
+.ocv-tablewrap th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ocv-tablewrap td .ocv-bar {
+    display: inline-block;
+    width: 6rem;
+    vertical-align: middle;
+}
+
+.ocv-check li {
+    display: flex;
+    gap: 0.9rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--ocv-line);
+    border-inline-start: 5px solid #1f9d74;
+    border-radius: 0.6rem;
+}
+
+.ocv-check .fa {
+    margin-top: 0.2rem;
+    font-size: 1.25rem;
+    color: #1f9d74;
+}
+
+.ocv-check p {
+    margin: 0;
+}
+
+.ocv-check code {
+    overflow-wrap: anywhere;
+}
+
+.ocv-check .ocv-check-warning {
+    border-inline-start-color: var(--ocv-heat);
+}
+
+.ocv-check .ocv-check-danger {
+    border-inline-start-color: #d43f3a;
+}
+
+.ocv-check .ocv-check-warning .fa {
+    color: var(--ocv-heat);
+}
+
+.ocv-check .ocv-check-danger .fa {
+    color: #d43f3a;
+}
+
+/* Form of the activity. The choice of what to show is a row of cards. */
+#page-mod-opencastvideo-mod label.ocv-mode {
+    position: relative;
+    flex: 1 1 11rem;
+    display: block;
+    align-self: stretch;
+    margin: 0 0.5rem 0.5rem 0;
+    padding: 0.75rem 0.9rem 0.75rem 2.5rem;
+    border: 1px solid var(--bs-border-color, #8f959e);
+    border-radius: 0.6rem;
+    cursor: pointer;
+}
+
+#page-mod-opencastvideo-mod label.ocv-mode:hover,
+#page-mod-opencastvideo-mod label.ocv-mode:has(input:checked) {
+    border-color: var(--bs-primary, #0f6cbf);
+    box-shadow: inset 0 0 0 1px var(--bs-primary, #0f6cbf);
+}
+
+#page-mod-opencastvideo-mod .ocv-mode input {
+    position: absolute;
+    top: 0.85rem;
+    left: 0.9rem;
+    margin: 0;
+}
+
+#page-mod-opencastvideo-mod .ocv-mode strong,
+#page-mod-opencastvideo-mod .ocv-mode span {
+    display: block;
+}
+
+#page-mod-opencastvideo-mod .ocv-mode span {
+    font-size: 0.875rem;
+}
+
+/* Pages without the frame of Moodle. */
+.ocv-embed .ocv-stage {
+    border-radius: 0;
+}
+
+.ocv-embed .ocv-strip,
+.ocv-embedfoot {
+    margin: 0.4rem 0.75rem 0;
+    font-size: 0.875rem;
+}
+
+.ocv-guest {
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+}
+
+.ocv-guest .ocv-strip {
+    margin: 0.75rem 0;
+}
+
+.ocv-copyfield {
+    position: fixed;
+    top: 0;
+    opacity: 0;
+}
+
+@keyframes ocv-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes ocv-flash {
+    from {
+        opacity: 0.85;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes ocv-fresh {
+    from {
+        background: var(--ocv-tint);
+        box-shadow: 0 0 0 2px var(--ocv-accent);
+    }
+}
+
+@keyframes ocv-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ocv-watch .ocv-stage {
+        position: sticky;
+        top: 3.75rem;
+        z-index: 10;
+        margin-inline: -0.75rem;
+        border-radius: 0;
+    }
+
+    .ocv-main {
+        display: contents;
+    }
+
+    .ocv-main > *,
+    .ocv-panel {
+        flex: 1 1 100%;
+        max-width: 100%;
+    }
+
+    .ocv-watch .ocv-main > .ocv-stage {
+        max-width: none;
+    }
+
+    .ocv-grid {
+        gap: 0.75rem;
+    }
+
+    .ocv-deck,
+    .ocv-chapters {
+        margin-top: 0;
+    }
+
+    .ocv-play {
+        width: 4rem;
+        height: 4rem;
+        font-size: 1.4rem;
+    }
+
+    .ocv-tool {
+        padding-inline: 0.55rem;
+    }
+
+    .ocv-continue {
+        grid-template-columns: 7rem 1fr;
+    }
+
+    .ocv-continue .btn {
+        grid-column: 1 / -1;
+    }
+
+    .ocv-hit {
+        grid-template-columns: 6.5rem 1fr;
+    }
+
+    .ocv-podcast {
+        align-items: start;
+    }
+
+    .ocv-section {
+        padding: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ocv *,
+    .ocv *::after {
+        animation: none;
+        transition: none;
+    }
+}

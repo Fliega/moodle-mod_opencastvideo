@@ -1,0 +1,122 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_opencastvideo/hub
+
+    All videos of a course with search, the video to go on with, and one card for each activity.
+
+    Example context (json):
+    {
+        "courseid": 3,
+        "hascards": true,
+        "hastotal": true,
+        "total": "14 videos, 18 h",
+        "resume": {
+            "title": "Lecture 5", "activity": "Dynamic programming", "url": "https://example.com/view.php", "image": "",
+            "percent": 38, "position": "Resume at 34:10", "left": "40 min left"
+        },
+        "podcast": true,
+        "haspodcast": false,
+        "cards": [{
+            "name": "Lecture 5", "section": "Week 5", "url": "https://example.com/view.php", "image": "", "length": "1 h 14 min",
+            "count": "", "percent": 38, "started": true, "done": false, "presenter": "Sarah Jenkins", "date": "24 September 2026",
+            "processing": false, "hidden": false, "videos": [], "more": ""
+        }]
+    }
+}}
+<div class="ocv ocv-hub" id="ocv-{{uniqid}}" data-courseid="{{courseid}}">
+    {{#hascards}}
+    <div class="ocv-hubtop">
+        <form class="ocv-hubsearch" role="search" data-region="search">
+            <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+            <label class="ocv-sr" for="ocv-query-{{uniqid}}">{{#str}} search_label, mod_opencastvideo {{/str}}</label>
+            <input type="search" id="ocv-query-{{uniqid}}" class="form-control" autocomplete="off" maxlength="100" placeholder="{{#str}} search_label, mod_opencastvideo {{/str}}">
+        </form>
+        {{#hastotal}}<span class="ocv-info">{{total}}</span>{{/hastotal}}
+    </div>
+    <div class="ocv-hits" data-region="hits" aria-live="polite" hidden></div>
+    <div data-region="content">
+        {{#resume}}
+        <a class="ocv-continue" href="{{url}}">
+            <span class="ocv-thumb">{{#image}}<img src="{{image}}" alt="">{{/image}}<span class="ocv-bar"><span style="width: {{percent}}%"></span></span></span>
+            <span class="ocv-continuetext">
+                <small>{{#str}} continuewatching, mod_opencastvideo {{/str}}</small>
+                <strong>{{title}}</strong>
+                <span>{{left}}</span>
+            </span>
+            <span class="btn btn-primary"><i class="fa fa-play" aria-hidden="true"></i> {{position}}</span>
+        </a>
+        {{/resume}}
+        <ul class="ocv-cards">
+            {{#cards}}
+            <li class="ocv-videocard">
+                <a class="ocv-thumb" href="{{url}}" tabindex="-1" aria-hidden="true">
+                    {{#image}}<img src="{{image}}" alt="" loading="lazy">{{/image}}
+                    {{^image}}<i class="fa fa-film" aria-hidden="true"></i>{{/image}}
+                    {{#length}}<span class="ocv-length">{{length}}</span>{{/length}}
+                    {{#started}}<span class="ocv-bar"><span style="width: {{percent}}%"></span></span>{{/started}}
+                </a>
+                <div class="ocv-cardtext">
+                    <small>{{section}}{{#date}} · {{date}}{{/date}}</small>
+                    <h2><a href="{{url}}">{{name}}</a></h2>
+                    {{#presenter}}<span class="ocv-info">{{presenter}}</span>{{/presenter}}
+                    <span class="ocv-state">
+                        {{#count}}<span class="ocv-badge">{{count}}</span>{{/count}}
+                        {{#processing}}<span class="ocv-badge">{{#str}} status_processing, mod_opencastvideo {{/str}}</span>{{/processing}}
+                        {{#hidden}}<span class="ocv-badge">{{#str}} hiddenfromstudents {{/str}}</span>{{/hidden}}
+                        {{#done}}<span class="ocv-badge ocv-good"><i class="fa fa-check" aria-hidden="true"></i> {{#str}} finished, mod_opencastvideo {{/str}}</span>{{/done}}
+                        {{^done}}{{#started}}<span class="ocv-badge">{{#str}} percentwatched, mod_opencastvideo, {{percent}} {{/str}}</span>{{/started}}{{/done}}
+                    </span>
+                    {{#videos.0}}
+                    <ol class="ocv-sublist">
+                        {{#videos}}<li><a href="{{url}}">{{title}}</a> {{#length}}<span>{{length}}</span>{{/length}}</li>{{/videos}}
+                        {{#more}}<li><a href="{{url}}">{{more}}</a></li>{{/more}}
+                    </ol>
+                    {{/videos.0}}
+                </div>
+            </li>
+            {{/cards}}
+        </ul>
+        {{#podcast}}
+        <section class="ocv-podcast">
+            <span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-podcast"></i></span>
+            <div>
+                <h2>{{#str}} podcast_title, mod_opencastvideo {{/str}}</h2>
+                <p>{{#str}} podcast_text, mod_opencastvideo {{/str}}</p>
+                <div data-region="podcastlink" class="ocv-copyrow" hidden></div>
+                <button type="button" class="btn btn-secondary" data-action="podcast">{{#haspodcast}}{{#str}} podcast_renew, mod_opencastvideo {{/str}}{{/haspodcast}}{{^haspodcast}}{{#str}} podcast_create, mod_opencastvideo {{/str}}{{/haspodcast}}</button>
+                {{#haspodcast}}<button type="button" class="btn btn-link" data-action="podcastend">{{#str}} podcast_end, mod_opencastvideo {{/str}}</button>{{/haspodcast}}
+            </div>
+        </section>
+        {{/podcast}}
+    </div>
+    {{/hascards}}
+    {{^hascards}}
+    <div class="ocv-empty">
+        <span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-film"></i></span>
+        <h2>{{#str}} hub_empty, mod_opencastvideo {{/str}}</h2>
+        <p>{{#str}} hub_empty_text, mod_opencastvideo {{/str}}</p>
+    </div>
+    {{/hascards}}
+</div>
+{{#hascards}}
+{{#js}}
+require(['mod_opencastvideo/hub'], function(hub) {
+    hub.init(document.getElementById('ocv-{{uniqid}}'));
+});
+{{/js}}
+{{/hascards}}

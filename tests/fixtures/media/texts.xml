@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Mpeg7 xmlns="urn:mpeg:mpeg7:schema:2001" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Description xsi:type="ContentEntityType"><MultimediaContent xsi:type="VideoType"><Video id="video-1"><TemporalDecomposition>
+    <VideoSegment id="segment-1"><MediaTime><MediaRelTimePoint>T00:00:00:0F1000</MediaRelTimePoint><MediaDuration>PT00H00M20S</MediaDuration></MediaTime>
+      <SpatioTemporalDecomposition><VideoText id="t1"><Text>Introduction</Text></VideoText></SpatioTemporalDecomposition></VideoSegment>
+    <VideoSegment id="segment-2"><MediaTime><MediaRelTimePoint>T00:00:20:0F1000</MediaRelTimePoint><MediaDuration>PT00H00M20S</MediaDuration></MediaTime>
+      <SpatioTemporalDecomposition><VideoText id="t2"><Text>Merge sort</Text></VideoText></SpatioTemporalDecomposition></VideoSegment>
+    <VideoSegment id="segment-3"><MediaTime><MediaRelTimePoint>T00:00:40:0F1000</MediaRelTimePoint><MediaDuration>PT00H00M20S</MediaDuration></MediaTime>
+      <SpatioTemporalDecomposition><VideoText id="t3"><Text>Summary</Text></VideoText></SpatioTemporalDecomposition></VideoSegment>
+  </TemporalDecomposition></Video></MultimediaContent></Description>
+</Mpeg7>

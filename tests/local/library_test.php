@@ -1,0 +1,134 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace mod_opencastvideo\local;
+
+use mod_opencastvideo\tests\fake_opencast;
+use mod_opencastvideo\tests\testcase;
+
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_opencastvideo\local\library::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_opencastvideo\local\index::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_opencastvideo\local\manifest::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_opencastvideo\local\previews::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_opencastvideo\local\syncer::class)]
+/**
+ * Videos and series are known to Moodle and stay up to date.
+ *
+ * @covers     \mod_opencastvideo\local\library
+ * @covers     \mod_opencastvideo\local\index
+ * @covers     \mod_opencastvideo\local\manifest
+ * @covers     \mod_opencastvideo\local\previews
+ * @covers     \mod_opencastvideo\local\syncer
+ * @package    mod_opencastvideo
+ * @category   test
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class library_test extends testcase {
+    /**
+     * A series shows its videos from the first to the last, with new ones.
+     */
+    public function test_series(): void {
+        global $DB;
+        $activity = $this->activity(['displaymode' => activity::MODE_SERIES]);
+        $titles = array_column(library::events($activity), 'title');
+        $this->assertSame(['Sorting lists', 'Graphs & trees'], array_values(array_filter(
+            $titles,
+            static fn(string $title): bool => $title !== 'Heaps'
+        )));
+        $this->assertSame('Algorithms & Data', $DB->get_field('opencastvideo_series', 'title', ['course' => $this->course->id]));
+        $this->server->events['new'] = $this->server->event('new', 'New one', fake_opencast::SERIES, '2026-11-01T08:00:00Z');
+        library::refresh_series(fake_opencast::SERIES);
+        $this->assertContains('New one', array_column(library::events($activity), 'title'));
+    }
+
+    /**
+     * Answers are kept for a few minutes. A video that is gone is marked, and a server that is down changes nothing.
+     */
+    public function test_cache_and_failures(): void {
+        $activity = $this->activity();
+        library::episode(fake_opencast::LECTURE);
+        $before = count($this->server->requests);
+        library::episode(fake_opencast::LECTURE);
+        $this->assertCount($before, $this->server->requests);
+
+        $this->server->status = 503;
+        $this->assertSame(library::READY, library::refresh_event(fake_opencast::LECTURE)->status);
+        $this->assertDebuggingCalled();
+        $this->server->status = 0;
+        unset($this->server->events[fake_opencast::LECTURE]);
+        $this->assertNull(library::episode(fake_opencast::LECTURE, true));
+        $this->assertSame(library::MISSING, library::get_event(fake_opencast::LECTURE)->status);
+        $this->assertNotNull(library::event_of($activity, ''));
+    }
+
+    /**
+     * Captions and slides are read once, and again after a change.
+     */
+    public function test_index(): void {
+        global $DB;
+        $this->activity();
+        $event = library::get_event(fake_opencast::LECTURE);
+        $this->assertTrue(index::ensure($event));
+        $this->assertSame(['en'], index::languages($event->oceventid));
+        $this->assertCount(4, index::cues($event->oceventid, 'en'));
+        $this->assertSame(['Introduction', 'Merge sort', 'Summary'], array_column(index::slide_texts($event->oceventid), 'text'));
+        $before = count($this->server->requests);
+        $this->assertTrue(index::ensure(library::get_event(fake_opencast::LECTURE)));
+        $this->assertCount($before, $this->server->requests);
+        $this->server->events[fake_opencast::LECTURE]['publications'][0]['media'][2]['url'] .= '?signed=2';
+        library::refresh_event(fake_opencast::LECTURE);
+        $this->assertGreaterThan(0, (int) $DB->get_field('opencastvideo_events', 'timeindexed', ['id' => $event->id]));
+        $this->server->events[fake_opencast::LECTURE]['publications'][0]['media'][2]['url'] = 'https://a.example/2/captions.vtt';
+        library::refresh_event(fake_opencast::LECTURE);
+        $this->assertSame(0, (int) $DB->get_field('opencastvideo_events', 'timeindexed', ['id' => $event->id]));
+    }
+
+    /**
+     * The player gets two streams, captions of Moodle and the slides.
+     */
+    public function test_manifest(): void {
+        $this->connect(['signing' => 'key', 'signkeyid' => 'moodle', 'signsecret' => 'secret']);
+        $activity = $this->activity();
+        $event = library::get_event(fake_opencast::LECTURE);
+        index::ensure($event);
+        $manifest = manifest::build($activity, library::get_event(fake_opencast::LECTURE), library::episode($event->oceventid));
+        $this->assertCount(2, $manifest['streams']);
+        $this->assertSame('mainAudio', $manifest['streams'][0]['role']);
+        $this->assertStringContainsString('signature=', $manifest['streams'][0]['sources']['mp4'][0]['src']);
+        $this->assertStringContainsString('/mod/opencastvideo/captions.php', $manifest['captions'][0]['url']);
+        $this->assertCount(3, $manifest['frameList']['frames']);
+        foreach ([0 => 0, 19 => 0, 20 => 20, 25 => 20, 59 => 40] as $second => $slide) {
+            $this->assertStringContainsString("slide$slide.jpg", previews::slide_url($event, $second));
+        }
+        $this->assertSame('image/jpeg', previews::file($event)->get_mimetype());
+    }
+
+    /**
+     * The task finds new videos of series that are in use.
+     */
+    public function test_task(): void {
+        $activity = $this->activity(['displaymode' => activity::MODE_SERIES]);
+        $this->server->events['new'] = $this->server->event('new', 'New one', fake_opencast::SERIES, '2026-11-01T08:00:00Z');
+        $this->mock_clock_with_frozen(time() + DAYSECS);
+        \cache_helper::purge_by_definition('mod_opencastvideo', 'refreshed');
+        ob_start();
+        \core\task\manager::get_scheduled_task('\mod_opencastvideo\task\sync_videos')->execute();
+        ob_end_clean();
+        $this->assertContains('New one', array_column(library::events($activity), 'title'));
+    }
+}

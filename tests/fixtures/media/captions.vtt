@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:09.000
+Welcome to this short lecture about sorting.
+
+00:00:10.000 --> 00:00:19.000
+We compare two ways to put a list in order.
+
+00:00:20.000 --> 00:00:38.000
+Merge sort splits the list & joins the halves again, so it needs n log n steps.
+
+00:00:40.000 --> 00:00:58.000
+In summary, use merge sort for long lists.

@@ -1,0 +1,197 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_opencastvideo/studio
+
+    Page where teachers upload and prepare a video.
+
+    Example context (json):
+    {
+        "cmid": 42,
+        "viewurl": "https://example.com/view.php",
+        "hub": false,
+        "config": "{}",
+        "waiting": false,
+        "videos": [{"title": "Lecture 5", "url": "https://example.com/studio.php", "selected": true}],
+        "upload": {
+            "presenter": "Sarah Jenkins", "title": "", "accept": ".mp4", "limit": "Up to 4 GB", "replaces": true,
+            "series": [{"id": "a", "title": "Algorithms"}], "workflows": [{"id": "fast", "title": "Fast"}]
+        },
+        "video": {
+            "title": "Lecture 5", "watchurl": "https://example.com/view.php", "embed": "", "canguest": true, "maxdays": 30,
+            "guests": [{"id": 1, "label": "Reviewer", "until": "20 January 2027", "uses": 2, "title": "Lecture 5"}],
+            "ai": {
+                "enabled": true, "provider": "AI service", "policy": false, "captions": true,
+                "languages": [{"code": "en", "name": "English", "selected": true}],
+                "texts": [{"id": 3, "type": "summary", "title": "Summary", "lang": "en", "language": "English", "content": "Text",
+                    "waiting": false, "failed": false, "ready": true, "error": "", "published": false, "cards": false, "exporturl": "#"}]
+            }
+        }
+    }
+}}
+<div class="ocv ocv-studio" id="ocv-{{uniqid}}" data-config="{{config}}">
+    <div class="ocv-studiohead">
+        {{#videos.0}}
+        <label class="ocv-pick"><span>{{#str}} video, mod_opencastvideo {{/str}}</span>
+            <select class="form-select custom-select" data-action="pick">
+                {{#videos}}<option value="{{url}}"{{#selected}} selected{{/selected}}>{{title}}</option>{{/videos}}
+            </select>
+        </label>
+        {{/videos.0}}
+        <a class="btn btn-secondary" href="{{viewurl}}"><i class="fa fa-eye" aria-hidden="true"></i> {{#str}} watchaslearner, mod_opencastvideo {{/str}}</a>
+    </div>
+    {{#hub}}<div class="ocv-empty"><p>{{#str}} studio_hub, mod_opencastvideo {{/str}}</p></div>{{/hub}}
+    {{#upload}}
+    <section class="ocv-section" id="upload">
+        <header><h2>{{#str}} upload_title, mod_opencastvideo {{/str}}</h2><p>{{#str}} upload_text, mod_opencastvideo {{/str}}</p></header>
+        <form data-region="uploadform">
+            <label class="ocv-drop" data-region="drop">
+                <input type="file" class="ocv-sr" multiple accept="{{accept}}" data-region="files">
+                <i class="fa fa-cloud-arrow-up" aria-hidden="true"></i>
+                <strong>{{#str}} upload_drop, mod_opencastvideo {{/str}}</strong>
+                <span>{{#str}} upload_browse, mod_opencastvideo {{/str}}</span>
+                <small>{{limit}}</small>
+            </label>
+            <div data-region="uploaddetails" hidden>
+                <ol class="ocv-clips" data-region="clips"></ol>
+                <p class="ocv-info" data-region="clipinfo" role="status"></p>
+                <div class="ocv-fields">
+                    <label>{{#str}} upload_name, mod_opencastvideo {{/str}}<input type="text" class="form-control" name="title" maxlength="255" value="{{title}}" required></label>
+                    <label>{{#str}} upload_presenter, mod_opencastvideo {{/str}}<input type="text" class="form-control" name="presenter" maxlength="255" value="{{presenter}}"></label>
+                    {{#series.0}}<label>{{#str}} upload_series, mod_opencastvideo {{/str}}<select class="form-select custom-select" name="series">{{#series}}<option value="{{id}}">{{title}}</option>{{/series}}</select></label>{{/series.0}}
+                    {{#workflows.0}}<label>{{#str}} upload_workflow, mod_opencastvideo {{/str}}<select class="form-select custom-select" name="workflow">{{#workflows}}<option value="{{id}}">{{title}}</option>{{/workflows}}</select></label>{{/workflows.0}}
+                </div>
+                {{#replaces}}<p class="ocv-info">{{#str}} upload_replaces, mod_opencastvideo {{/str}}</p>{{/replaces}}
+                <div class="ocv-actions">
+                    <button type="submit" class="btn btn-primary">{{#str}} upload_start, mod_opencastvideo {{/str}}</button>
+                    <button type="button" class="btn btn-link" data-action="clear">{{#str}} cancel {{/str}}</button>
+                </div>
+            </div>
+            <div class="ocv-uploading" data-region="uploading" hidden>
+                <strong data-region="uploadname"></strong>
+                <div class="ocv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="{{#str}} upload_progress, mod_opencastvideo {{/str}}"><span></span></div>
+                <p class="ocv-info" data-region="uploadstate" role="status"></p>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="stop">{{#str}} upload_stop, mod_opencastvideo {{/str}}</button>
+            </div>
+        </form>
+        <ul class="ocv-uploads" data-region="uploads" aria-live="polite" hidden></ul>
+    </section>
+    {{/upload}}
+    {{#waiting}}<div class="ocv-empty"><span class="ocv-emptyicon ocv-pulse" aria-hidden="true"><i class="fa fa-gears"></i></span><h2>{{#str}} processing_title, mod_opencastvideo {{/str}}</h2><p>{{#str}} processing_teacher, mod_opencastvideo {{/str}}</p></div>{{/waiting}}
+    {{#video}}
+    <section class="ocv-section" id="chapters">
+        <header><h2>{{#str}} chapters, mod_opencastvideo {{/str}}</h2><p>{{#str}} chapters_text, mod_opencastvideo {{/str}}</p></header>
+        <ol class="ocv-rows" data-region="chapterrows"></ol>
+        <div class="ocv-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="addchapter"><i class="fa fa-plus" aria-hidden="true"></i> {{#str}} chapter_add, mod_opencastvideo {{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="suggest"><i class="fa fa-list" aria-hidden="true"></i> {{#str}} chapter_suggest, mod_opencastvideo {{/str}}</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="savechapters" disabled>{{#str}} chapter_save, mod_opencastvideo {{/str}}</button>
+            <span class="ocv-info" data-region="chapterstate" role="status"></span>
+        </div>
+    </section>
+    <section class="ocv-section" id="polls">
+        <header><h2>{{#str}} polls, mod_opencastvideo {{/str}}</h2><p>{{#str}} polls_text, mod_opencastvideo {{/str}}</p></header>
+        <ul class="ocv-rows" data-region="pollrows"></ul>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="addpoll"><i class="fa fa-plus" aria-hidden="true"></i> {{#str}} poll_add, mod_opencastvideo {{/str}}</button>
+    </section>
+    <section class="ocv-section" id="share">
+        <header><h2>{{#str}} share, mod_opencastvideo {{/str}}</h2></header>
+        <div class="ocv-shares">
+            <div>
+                <h3>{{#str}} share_link, mod_opencastvideo {{/str}}</h3>
+                <p>{{#str}} share_link_text, mod_opencastvideo {{/str}}</p>
+                <div class="ocv-copyrow">
+                    <label class="ocv-sr" for="ocv-linktime-{{uniqid}}">{{#str}} share_time, mod_opencastvideo {{/str}}</label>
+                    <input type="text" id="ocv-linktime-{{uniqid}}" class="form-control ocv-timefield" value="0:00" data-region="linktime">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="copylink" data-url="{{watchurl}}">{{#str}} copylink, mod_opencastvideo {{/str}}</button>
+                </div>
+            </div>
+            <div>
+                <h3>{{#str}} share_embed, mod_opencastvideo {{/str}}</h3>
+                <p>{{#str}} share_embed_text, mod_opencastvideo {{/str}}</p>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="copyembed" data-code="{{embed}}">{{#str}} copyembed, mod_opencastvideo {{/str}}</button>
+            </div>
+            {{#canguest}}
+            <div class="ocv-wide">
+                <h3>{{#str}} share_guest, mod_opencastvideo {{/str}}</h3>
+                <p>{{#str}} share_guest_text, mod_opencastvideo {{/str}}</p>
+                <form class="ocv-copyrow" data-region="guestform">
+                    <input type="text" class="form-control" name="label" maxlength="255" required placeholder="{{#str}} guest_label, mod_opencastvideo {{/str}}" aria-label="{{#str}} guest_label, mod_opencastvideo {{/str}}">
+                    <input type="number" class="form-control ocv-timefield" name="days" min="1" max="{{maxdays}}" value="7" aria-label="{{#str}} guest_days, mod_opencastvideo {{/str}}">
+                    <span>{{#str}} days {{/str}}</span>
+                    <button type="submit" class="btn btn-secondary btn-sm">{{#str}} guest_create, mod_opencastvideo {{/str}}</button>
+                </form>
+                <div class="ocv-copyrow" data-region="guestlink" hidden></div>
+                <ul class="ocv-rows">
+                    {{#guests}}<li class="ocv-row"><span><strong>{{label}}</strong> <small>{{title}} · {{#str}} guest_untiluses, mod_opencastvideo, {"until": {{#quote}}{{until}}{{/quote}}, "uses": {{uses}} } {{/str}}</small></span>
+                    <button type="button" class="btn btn-link btn-sm" data-action="revoke" data-id="{{id}}">{{#str}} guest_revoke, mod_opencastvideo {{/str}}</button></li>{{/guests}}
+                </ul>
+            </div>
+            {{/canguest}}
+        </div>
+    </section>
+    {{#ai}}
+    <section class="ocv-section" id="texts">
+        <header><h2>{{#str}} ai, mod_opencastvideo {{/str}}</h2><p>{{#str}} ai_text, mod_opencastvideo {{/str}}</p></header>
+        {{#enabled}}
+            {{#policy}}
+            <div class="alert alert-info"><p>{{#str}} ai_policy, mod_opencastvideo {{/str}}</p><button type="button" class="btn btn-primary btn-sm" data-action="policy">{{#str}} ai_accept, mod_opencastvideo {{/str}}</button></div>
+            {{/policy}}
+            {{^policy}}{{#captions}}
+            <form class="ocv-copyrow" data-region="aiform">
+                <select class="form-select custom-select" name="type" aria-label="{{#str}} ai_type, mod_opencastvideo {{/str}}">
+                    <option value="summary">{{#str}} ai_summary, mod_opencastvideo {{/str}}</option>
+                    <option value="flashcards">{{#str}} ai_flashcards, mod_opencastvideo {{/str}}</option>
+                    <option value="translation">{{#str}} ai_translation, mod_opencastvideo {{/str}}</option>
+                </select>
+                <select class="form-select custom-select" name="lang" aria-label="{{#str}} language {{/str}}">{{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}</select>
+                <button type="submit" class="btn btn-secondary btn-sm">{{#str}} ai_request, mod_opencastvideo {{/str}}</button>
+            </form>
+            <small class="ocv-info">{{#str}} ai_sends, mod_opencastvideo, {{provider}} {{/str}}</small>
+            {{/captions}}{{/policy}}
+            {{^captions}}<p class="ocv-info">{{#str}} error_nocaptions, mod_opencastvideo {{/str}}</p>{{/captions}}
+        {{/enabled}}
+        {{#texts}}
+        <article class="ocv-text" data-text="{{id}}"{{#waiting}} data-waiting="1"{{/waiting}}>
+            <div class="ocv-itemhead"><strong>{{title}}</strong> <small>{{language}}</small>
+                {{#published}}<span class="ocv-badge ocv-good">{{#str}} ai_released, mod_opencastvideo {{/str}}</span>{{/published}}
+                {{^published}}{{#ready}}<span class="ocv-badge">{{#str}} ai_draft, mod_opencastvideo {{/str}}</span>{{/ready}}{{/published}}
+                {{#waiting}}<span class="ocv-badge ocv-pulse">{{#str}} ai_waiting, mod_opencastvideo {{/str}}</span>{{/waiting}}
+                {{#failed}}<span class="ocv-badge ocv-bad">{{#str}} ai_failed, mod_opencastvideo {{/str}}</span>{{/failed}}
+            </div>
+            {{#error}}<p class="ocv-info">{{error}}</p>{{/error}}
+            {{#ready}}<textarea class="form-control" rows="8" aria-label="{{title}}">{{content}}</textarea>{{/ready}}
+            <div class="ocv-actions">
+                {{#ready}}
+                <button type="button" class="btn btn-primary btn-sm" data-action="release">{{#str}} ai_release, mod_opencastvideo {{/str}}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="keep">{{#published}}{{#str}} ai_withdraw, mod_opencastvideo {{/str}}{{/published}}{{^published}}{{#str}} ai_keep, mod_opencastvideo {{/str}}{{/published}}</button>
+                {{/ready}}
+                {{#cards}}<a class="btn btn-link btn-sm" href="{{exporturl}}&amp;format=anki">{{#str}} cards_anki, mod_opencastvideo {{/str}}</a><a class="btn btn-link btn-sm" href="{{exporturl}}&amp;format=xml">{{#str}} cards_xml, mod_opencastvideo {{/str}}</a>{{/cards}}
+                <button type="button" class="btn btn-link btn-sm" data-action="deletetext">{{#str}} delete {{/str}}</button>
+            </div>
+        </article>
+        {{/texts}}
+    </section>
+    {{/ai}}
+    {{/video}}
+    <div class="ocv-toast" data-region="toast" role="status"></div>
+</div>
+{{#js}}
+require(['mod_opencastvideo/studio'], function(studio) {
+    studio.init(document.getElementById('ocv-{{uniqid}}'));
+});
+{{/js}}

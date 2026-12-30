@@ -1,0 +1,160 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_opencastvideo/watch
+
+    Page where a video is watched: player, time line, tools and the panel for learning.
+
+    Example context (json):
+    {
+        "cmid": 42,
+        "studiourl": "https://example.com/mod/opencastvideo/studio.php?id=42",
+        "canupload": true,
+        "empty": false,
+        "settingsurl": "",
+        "video": {
+            "title": "Lecture 5: Dynamic programming",
+            "differs": true,
+            "presenter": "Sarah Jenkins",
+            "length": "1 h 14 min",
+            "date": "24 September 2026",
+            "image": "https://example.com/preview.jpg",
+            "percent": 38,
+            "goal": 85,
+            "goaltext": "Watch 85% to complete",
+            "ready": true,
+            "processing": false,
+            "manager": true
+        },
+        "config": "{}",
+        "series": [],
+        "participate": true,
+        "qa": true,
+        "moments": true,
+        "silence": true
+    }
+}}
+<div class="ocv ocv-watch" id="ocv-{{uniqid}}" data-config="{{config}}">
+{{#empty}}
+    <div class="ocv-empty">
+        <span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-film"></i></span>
+        {{#studiourl}}
+            <h2>{{#str}} empty_title, mod_opencastvideo {{/str}}</h2>
+            <p>{{#str}} empty_teacher, mod_opencastvideo {{/str}}</p>
+            <div class="ocv-emptyactions">
+                {{#canupload}}<a class="btn btn-primary" href="{{studiourl}}#upload"><i class="fa fa-cloud-arrow-up" aria-hidden="true"></i> {{#str}} upload_action, mod_opencastvideo {{/str}}</a>{{/canupload}}
+                <a class="btn btn-secondary" href="{{settingsurl}}"><i class="fa fa-magnifying-glass" aria-hidden="true"></i> {{#str}} choose_action, mod_opencastvideo {{/str}}</a>
+            </div>
+        {{/studiourl}}
+        {{^studiourl}}
+            <h2>{{#str}} empty_title, mod_opencastvideo {{/str}}</h2>
+            <p>{{#str}} empty_learner, mod_opencastvideo {{/str}}</p>
+        {{/studiourl}}
+    </div>
+{{/empty}}
+{{#video}}
+    <div class="ocv-head">
+        <div class="ocv-headtext">
+            {{#differs}}<h2 class="ocv-title">{{title}}</h2>{{/differs}}
+            <ul class="ocv-facts">
+                {{#presenter}}<li><i class="fa fa-user" aria-hidden="true"></i> {{presenter}}</li>{{/presenter}}
+                {{#length}}<li><i class="fa fa-clock" aria-hidden="true"></i> {{length}}</li>{{/length}}
+                {{#date}}<li><i class="fa fa-calendar" aria-hidden="true"></i> {{date}}</li>{{/date}}
+            </ul>
+        </div>
+        <div class="ocv-headside">
+            {{#ready}}
+            <div class="ocv-progress" data-region="overall" data-goal="{{goal}}">
+                <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ocv-ringback" cx="18" cy="18" r="15.915"></circle><circle class="ocv-ring" cx="18" cy="18" r="15.915" stroke-dasharray="{{percent}} 100"></circle></svg>
+                <span><strong><span data-region="percent">{{percent}}</span>%</strong> {{#str}} watched, mod_opencastvideo {{/str}}{{#goaltext}}<small>{{goaltext}}</small>{{/goaltext}}</span>
+            </div>
+            {{/ready}}
+            {{#studiourl}}<a class="btn btn-secondary" href="{{studiourl}}"><i class="fa fa-sliders" aria-hidden="true"></i> {{#str}} studio, mod_opencastvideo {{/str}}</a>{{/studiourl}}
+        </div>
+    </div>
+    {{^ready}}
+    <div class="ocv-empty">
+        <span class="ocv-emptyicon{{#processing}} ocv-pulse{{/processing}}" aria-hidden="true"><i class="fa {{#processing}}fa-gears{{/processing}}{{^processing}}fa-film{{/processing}}"></i></span>
+        <h2>{{#processing}}{{#str}} processing_title, mod_opencastvideo {{/str}}{{/processing}}{{^processing}}{{#str}} unavailable_title, mod_opencastvideo {{/str}}{{/processing}}</h2>
+        <p>{{#processing}}{{#str}} processing_text, mod_opencastvideo {{/str}}{{/processing}}{{^processing}}{{#str}} unavailable_text, mod_opencastvideo {{/str}}{{/processing}}</p>
+    </div>
+    {{/ready}}
+{{/video}}
+{{#video.ready}}
+    <div class="ocv-grid">
+        <div class="ocv-main">
+            {{> mod_opencastvideo/stage }}
+            <div class="ocv-deck">
+                {{> mod_opencastvideo/strip }}
+                <div class="ocv-tools">
+                    <div class="ocv-toolgroup">
+                        {{#silence}}
+                        <button type="button" class="ocv-tool" data-action="silence" aria-pressed="false" hidden><i class="fa fa-forward-fast" aria-hidden="true"></i> <span>{{#str}} tool_silence, mod_opencastvideo {{/str}}</span></button>
+                        {{/silence}}
+                        <button type="button" class="ocv-tool" data-action="audio" aria-pressed="false" hidden><i class="fa fa-headphones" aria-hidden="true"></i> <span>{{#str}} tool_audio, mod_opencastvideo {{/str}}</span></button>
+                        <button type="button" class="ocv-tool" data-action="link"><i class="fa fa-link" aria-hidden="true"></i> <span>{{#str}} tool_link, mod_opencastvideo {{/str}}</span></button>
+                    </div>
+                    {{#participate}}
+                    <div class="ocv-toolgroup">
+                        {{#moments}}<button type="button" class="ocv-tool" data-action="moment" aria-pressed="false"><i class="fa fa-star" aria-hidden="true"></i> <span>{{#str}} tool_moment, mod_opencastvideo {{/str}}</span></button>{{/moments}}
+                        <button type="button" class="ocv-tool ocv-toolmain" data-action="snap"><i class="fa fa-camera" aria-hidden="true"></i> <span>{{#str}} tool_snap, mod_opencastvideo {{/str}}</span></button>
+                    </div>
+                    {{/participate}}
+                </div>
+            </div>
+            <div class="ocv-chapters" data-region="chapters" hidden></div>
+        </div>
+        <aside class="ocv-panel" aria-label="{{#str}} panel, mod_opencastvideo {{/str}}"><div class="ocv-panelbody">
+            <div class="ocv-tabs" role="tablist" aria-label="{{#str}} panel, mod_opencastvideo {{/str}}">
+                <button type="button" role="tab" id="ocv-tab-transcript-{{uniqid}}" aria-controls="ocv-pane-transcript-{{uniqid}}" aria-selected="true" data-tab="transcript">{{#str}} transcript, mod_opencastvideo {{/str}}</button>
+                <button type="button" role="tab" id="ocv-tab-slides-{{uniqid}}" aria-controls="ocv-pane-slides-{{uniqid}}" aria-selected="false" tabindex="-1" data-tab="slides" hidden>{{#str}} slides, mod_opencastvideo {{/str}}</button>
+                <button type="button" role="tab" id="ocv-tab-summary-{{uniqid}}" aria-controls="ocv-pane-summary-{{uniqid}}" aria-selected="false" tabindex="-1" data-tab="summary" hidden>{{#str}} summary, mod_opencastvideo {{/str}}</button>
+                {{#participate}}<button type="button" role="tab" id="ocv-tab-notes-{{uniqid}}" aria-controls="ocv-pane-notes-{{uniqid}}" aria-selected="false" tabindex="-1" data-tab="notes">{{#str}} notes, mod_opencastvideo {{/str}} <span class="ocv-count" data-count="notes" hidden></span></button>{{/participate}}
+                {{#qa}}<button type="button" role="tab" id="ocv-tab-questions-{{uniqid}}" aria-controls="ocv-pane-questions-{{uniqid}}" aria-selected="false" tabindex="-1" data-tab="questions">{{#str}} questions, mod_opencastvideo {{/str}} <span class="ocv-count" data-count="questions" hidden></span></button>{{/qa}}
+            </div>
+            <div class="ocv-pane" role="tabpanel" id="ocv-pane-transcript-{{uniqid}}" aria-labelledby="ocv-tab-transcript-{{uniqid}}" data-pane="transcript"></div>
+            <div class="ocv-pane" role="tabpanel" id="ocv-pane-slides-{{uniqid}}" aria-labelledby="ocv-tab-slides-{{uniqid}}" data-pane="slides" hidden></div>
+            <div class="ocv-pane" role="tabpanel" id="ocv-pane-summary-{{uniqid}}" aria-labelledby="ocv-tab-summary-{{uniqid}}" data-pane="summary" hidden></div>
+            {{#participate}}<div class="ocv-pane" role="tabpanel" id="ocv-pane-notes-{{uniqid}}" aria-labelledby="ocv-tab-notes-{{uniqid}}" data-pane="notes" hidden></div>{{/participate}}
+            {{#qa}}<div class="ocv-pane" role="tabpanel" id="ocv-pane-questions-{{uniqid}}" aria-labelledby="ocv-tab-questions-{{uniqid}}" data-pane="questions" hidden></div>{{/qa}}
+        </div></aside>
+    </div>
+{{/video.ready}}
+{{#series.0}}
+    <section class="ocv-playlist">
+        <h2>{{#str}} inthisseries, mod_opencastvideo {{/str}}</h2>
+        <ol>
+            {{#series}}
+            <li{{#current}} class="ocv-current"{{/current}}>
+                <a href="{{url}}"{{#current}} aria-current="page"{{/current}}>
+                    <span class="ocv-thumb">{{#image}}<img src="{{image}}" alt="" loading="lazy">{{/image}}{{#length}}<span class="ocv-length">{{length}}</span>{{/length}}{{#started}}<span class="ocv-bar"><span style="width: {{percent}}%"></span></span>{{/started}}</span>
+                    <span class="ocv-playtext"><span class="ocv-playtitle">{{number}}. {{title}}</span>
+                    <small>{{#current}}{{#str}} nowwatching, mod_opencastvideo {{/str}}{{/current}}{{^current}}{{#processing}}{{#str}} status_processing, mod_opencastvideo {{/str}}{{/processing}}{{#done}}<i class="fa fa-circle-check" aria-hidden="true"></i> {{#str}} finished, mod_opencastvideo {{/str}}{{/done}}{{^done}}{{#started}}{{#str}} percentwatched, mod_opencastvideo, {{percent}} {{/str}}{{/started}}{{/done}}{{/current}}</small></span>
+                </a>
+            </li>
+            {{/series}}
+        </ol>
+    </section>
+{{/series.0}}
+</div>
+{{#video.ready}}
+{{#js}}
+require(['mod_opencastvideo/watch'], function(watch) {
+    watch.init(document.getElementById('ocv-{{uniqid}}'));
+});
+{{/js}}
+{{/video.ready}}
