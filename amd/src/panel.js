@@ -364,6 +364,12 @@ export const init = async(page) => {
         try {
             const answer = await transcript.load();
             setUpSlides(page, pane('slides'), answer.slides, strings);
+            const other = root.querySelector('[data-tab]:not([data-tab="transcript"]):not([hidden])');
+            if (!answer.languages.length && other) {
+                // Nobody should have to look at an empty transcript first.
+                page.openTab(other.dataset.tab);
+                root.querySelector('[data-tab="transcript"]').hidden = true;
+            }
             return answer.cues;
         } catch (error) {
             window.console.warn(error);

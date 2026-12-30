@@ -360,7 +360,15 @@
     place-items: center;
     padding: 1rem;
     overflow: auto;
-    background: rgba(13, 17, 23, 0.82);
+    background: rgba(13, 17, 23, 0.88);
+}
+
+/* Firefox puts its own button over every video it can see, and that would take the clicks meant for the card. */
+.ocv-covered video,
+.ocv-covered .playback-bar-container,
+.ocv-covered .button-plugins,
+.ocv-covered .button-area {
+    visibility: hidden;
 }
 
 .ocv-card {
@@ -1882,6 +1890,10 @@
     .ocv-panel {
         flex: 1 1 100%;
         max-width: 100%;
+    }
+
+    .ocv-panel {
+        min-height: 26rem;
     }
 
     .ocv-watch .ocv-main > .ocv-stage {

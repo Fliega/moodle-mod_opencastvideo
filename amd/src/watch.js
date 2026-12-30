@@ -113,6 +113,7 @@ class Page {
         const overlay = this.region('overlay');
         overlay.replaceChildren(...(card ? [card] : []));
         overlay.hidden = !card;
+        overlay.closest('.ocv-stage').classList.toggle('ocv-covered', Boolean(card));
     }
 
     /**
