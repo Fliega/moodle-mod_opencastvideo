@@ -25,6 +25,7 @@
         "studiourl": "https://example.com/mod/opencastvideo/studio.php?id=42",
         "canupload": true,
         "empty": false,
+        "lost": false,
         "settingsurl": "",
         "video": {
             "title": "Lecture 5: Dynamic programming",
@@ -53,16 +54,16 @@
     <div class="ocv-empty">
         <span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-film"></i></span>
         {{#studiourl}}
-            <h2>{{#str}} empty_title, mod_opencastvideo {{/str}}</h2>
-            <p>{{#str}} empty_teacher, mod_opencastvideo {{/str}}</p>
+            <h2>{{#lost}}{{#str}} unavailable_title, mod_opencastvideo {{/str}}{{/lost}}{{^lost}}{{#str}} empty_title, mod_opencastvideo {{/str}}{{/lost}}</h2>
+            <p>{{#lost}}{{#str}} lost_teacher, mod_opencastvideo {{/str}}{{/lost}}{{^lost}}{{#str}} empty_teacher, mod_opencastvideo {{/str}}{{/lost}}</p>
             <div class="ocv-emptyactions">
                 {{#canupload}}<a class="btn btn-primary" href="{{studiourl}}#upload"><i class="fa fa-cloud-arrow-up" aria-hidden="true"></i> {{#str}} upload_action, mod_opencastvideo {{/str}}</a>{{/canupload}}
                 <a class="btn btn-secondary" href="{{settingsurl}}"><i class="fa fa-magnifying-glass" aria-hidden="true"></i> {{#str}} choose_action, mod_opencastvideo {{/str}}</a>
             </div>
         {{/studiourl}}
         {{^studiourl}}
-            <h2>{{#str}} empty_title, mod_opencastvideo {{/str}}</h2>
-            <p>{{#str}} empty_learner, mod_opencastvideo {{/str}}</p>
+            <h2>{{#lost}}{{#str}} unavailable_title, mod_opencastvideo {{/str}}{{/lost}}{{^lost}}{{#str}} empty_title, mod_opencastvideo {{/str}}{{/lost}}</h2>
+            <p>{{#lost}}{{#str}} unavailable_text, mod_opencastvideo {{/str}}{{/lost}}{{^lost}}{{#str}} empty_learner, mod_opencastvideo {{/str}}{{/lost}}</p>
         {{/studiourl}}
     </div>
 {{/empty}}

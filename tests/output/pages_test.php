@@ -113,6 +113,7 @@ final class pages_test extends testcase {
      * Activities without a video, with one in progress and with a missing one.
      */
     public function test_states(): void {
+        global $DB;
         $empty = $this->activity(['oceventid' => '']);
         foreach (['teacher', 'anna'] as $name) {
             $id = $this->login($name);
@@ -121,6 +122,14 @@ final class pages_test extends testcase {
                 $this->render(new studio($empty, null, $id));
                 $this->render(new report($empty, null, $id));
             }
+        }
+        // Restored on another site, or deleted in Opencast before Moodle knew the recording.
+        $DB->set_field('opencastvideo', 'oceventid', 'gone', ['id' => $empty->record->id]);
+        $lost = activity::from_cmid((int) $empty->cm->id);
+        foreach (['teacher' => 'lost_teacher', 'anna' => 'unavailable_text'] as $name => $key) {
+            $html = $this->render(new watch($lost, null, $this->login($name)));
+            $this->assertStringContainsString(get_string($key, 'mod_opencastvideo'), $html);
+            $this->assertStringNotContainsString(get_string('empty_title', 'mod_opencastvideo'), $html);
         }
         $activity = $this->activity(['oceventid' => fake_opencast::PROCESSING]);
         $html = $this->render(new watch($activity, library::get_event(fake_opencast::PROCESSING), $this->login('anna')));

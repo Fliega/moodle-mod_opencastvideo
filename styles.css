@@ -367,7 +367,10 @@
 .ocv-covered video,
 .ocv-covered .playback-bar-container,
 .ocv-covered .button-plugins,
-.ocv-covered .button-area {
+.ocv-covered .button-area,
+.ocv-listening .playback-bar-container,
+.ocv-listening .button-plugins,
+.ocv-listening .button-area {
     visibility: hidden;
 }
 
@@ -1587,6 +1590,7 @@
 .ocv-row > .ocv-timefield,
 .ocv-copyrow > .ocv-timefield.form-control {
     flex: 0 0 6rem;
+    min-width: 0;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }

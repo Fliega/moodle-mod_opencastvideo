@@ -71,6 +71,8 @@ class watch implements \core\output\renderable, \core\output\templatable {
             // Templates have a global value with the name "config". It must not shine through.
             return $data + [
                 'empty' => true,
+                // A recording was chosen, but Opencast does not have it (any more).
+                'lost' => (string) $record->oceventid !== '',
                 'config' => '{}',
                 'settingsurl' => $data['studiourl'] ? $settings->out(false) : '',
             ];

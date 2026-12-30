@@ -188,6 +188,7 @@ $string['linkcopied'] = 'Link to {$a} copied.';
 $string['listening'] = 'Listening only. The picture is off and saves data.';
 $string['loadfailed'] = 'The transcript could not be loaded.';
 $string['loggedout'] = 'You are not logged in any more. Reload this page to log in, so that your progress is saved.';
+$string['lost_teacher'] = 'Opencast does not have the recording of this activity. Upload it again, or choose another one.';
 $string['mark_moment'] = 'Key moment';
 $string['mark_poll'] = 'Poll';
 $string['mark_question'] = 'Question';

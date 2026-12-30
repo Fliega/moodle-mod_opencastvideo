@@ -141,7 +141,7 @@ About 15 minutes, on a site that is set up.
   the marks or the name of Lena. Noah, in no group, sees no learners. **(auto)**
 - [ ] **TP-36 Poll in Firefox.** Move the mouse over the answers and click one. The answer is taken; the button of Firefox for
   picture-in-picture does not appear over the card. **(auto)**
-- [ ] **TP-37 Poll in full screen.** The poll is visible also there.
+- [ ] **TP-37 Poll in full screen.** The page leaves full screen and shows the poll.
 - [ ] **TP-38 Changed poll.** Change the answers of a poll that has votes. The page warns, and the votes start again.
 - [ ] **TP-39 Key moments.** Three learners mark the same half minute. The line below the video is highest there. Taking a mark back
   lowers it. **(auto)**
