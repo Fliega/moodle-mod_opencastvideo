@@ -181,7 +181,8 @@ class provider implements
             $rows = $DB->get_records($table, ['opencastvideoid' => $id, $field => $userid], 'id');
             self::write($context, $table, $rows);
             if ($table === 'opencastvideo_notes') {
-                $path = [get_string('privacy:opencastvideo_notes', 'mod_opencastvideo')];
+                // The pictures lie beside the texts of the notes.
+                $path = self::path($table);
                 foreach (array_keys($rows) as $noteid) {
                     writer::with_context($context)->export_area_files($path, 'mod_opencastvideo', notes::FILEAREA, $noteid);
                 }
@@ -235,8 +236,17 @@ class provider implements
             }
             $list[] = $row;
         }
-        $path = [get_string('pluginname', 'mod_opencastvideo'), get_string("privacy:$table", 'mod_opencastvideo')];
-        writer::with_context($context)->export_data($path, (object) ['entries' => $list]);
+        writer::with_context($context)->export_data(self::path($table), (object) ['entries' => $list]);
+    }
+
+    /**
+     * Folder of a table in the export.
+     *
+     * @param string $table
+     * @return string[]
+     */
+    private static function path(string $table): array {
+        return [get_string('pluginname', 'mod_opencastvideo'), get_string("privacy:$table", 'mod_opencastvideo')];
     }
 
     #[\Override]

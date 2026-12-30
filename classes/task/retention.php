@@ -36,5 +36,6 @@ class retention extends \core\task\scheduled_task {
     public function execute() {
         \mod_opencastvideo\local\retention::run();
         \mod_opencastvideo\local\uploads::clean_up();
+        \mod_opencastvideo\local\library::clean_up();
     }
 }

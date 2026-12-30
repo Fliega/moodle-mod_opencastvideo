@@ -48,6 +48,8 @@ class library {
 
     /** Seconds until a series is read again when somebody opens it. */
     private const SERIES_AGE = 300;
+    /** Seconds until a video without an activity is forgotten. */
+    private const KEEP = WEEKSECS;
     /** Most videos of one series. */
     public const MAX_EVENTS = 500;
 
@@ -261,6 +263,35 @@ class library {
         // Opencast needs a moment until it knows a new upload.
         if ($row->status !== self::PROCESSING || $row->timemodified < $now - HOURSECS) {
             $DB->update_record('opencastvideo_events', ['id' => $row->id, 'status' => self::MISSING, 'timemodified' => $now]);
+        }
+    }
+
+    /**
+     * Forgets videos that no activity shows any more, with their captions and pictures. Opencast keeps the recording,
+     * and Moodle reads it again if somebody uses it later.
+     */
+    public static function clean_up(): void {
+        global $DB;
+        $old = \core\di::get(\core\clock::class)->time() - self::KEEP;
+        $rows = $DB->get_records_sql(
+            'SELECT e.id, e.oceventid
+               FROM {opencastvideo_events} e
+              WHERE e.timemodified < :old
+                AND NOT EXISTS (SELECT 1 FROM {opencastvideo} o WHERE o.oceventid = e.oceventid)
+                AND NOT EXISTS (SELECT 1 FROM {opencastvideo} s WHERE s.ocseriesid = e.ocseriesid)
+                AND NOT EXISTS (
+                    SELECT 1 FROM {opencastvideo_uploads} u WHERE u.oceventid = e.oceventid AND u.status = :processing
+                )
+           ORDER BY e.id',
+            ['old' => $old, 'processing' => uploads::PROCESSING],
+            0,
+            self::MAX_EVENTS
+        );
+        $storage = get_file_storage();
+        foreach ($rows as $row) {
+            $storage->delete_area_files(\core\context\system::instance()->id, 'mod_opencastvideo', previews::FILEAREA, $row->id);
+            $DB->delete_records('opencastvideo_index', ['oceventid' => $row->oceventid]);
+            $DB->delete_records('opencastvideo_events', ['id' => $row->id]);
         }
     }
 

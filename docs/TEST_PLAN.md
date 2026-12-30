@@ -196,6 +196,8 @@ About 15 minutes, on a site that is set up.
   activity is hidden. Courses without an end date stay as they are. **(auto)**
 - [ ] **TP-68 Deleted recording.** Delete a video in Opencast. Learners see *This video is not available*, the page has no error,
   and notes can still be read.
+- [ ] **TP-69 Unused recording.** Delete an activity, wait a week and run the daily task. The captions of its video are gone from the
+  database of Moodle, the recording is still in Opencast, and a new activity with it works at once. **(auto)**
 
 ### Failures
 
@@ -206,6 +208,12 @@ About 15 minutes, on a site that is set up.
 - [ ] **TP-72 Opencast hangs.** Let the server accept connections without answering. The page opens after the time limit of the
   settings, with a message. Known videos open from what Moodle has stored. **(auto for errors)**
 - [ ] **TP-73 503 from Opencast.** As before, with an error status. No page shows a stack trace. **(auto)**
+- [ ] **TP-74 Typed text and an ended session.** Lena writes a note, logs out in another tab and saves. The text stays in the field,
+  and a message asks for a login. The same without a network and with a question.
+- [ ] **TP-75 Upload and an ended session.** Sarah logs out in another tab while a large file is sent. The upload stops with *You are
+  not logged in any more*, and the page stays open.
+- [ ] **TP-76 Wrong address of a guest link.** Change one character of a guest link. The page says that the link does not work, without
+  a title of the video. **(auto)**
 
 ### Look and use
 

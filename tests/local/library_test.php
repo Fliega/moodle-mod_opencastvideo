@@ -147,4 +147,27 @@ final class library_test extends testcase {
         $this->assertSame(library::READY, library::event_of($activity, '')->status);
         $this->assertSame(library::MISSING, library::get_event(fake_opencast::SECOND)->status);
     }
+    /**
+     * Captions of a video that no activity shows are deleted after a week, those in use stay.
+     */
+    public function test_clean_up(): void {
+        global $DB;
+        $this->activity();
+        $unused = $this->activity(['oceventid' => fake_opencast::SECOND]);
+        foreach ([fake_opencast::LECTURE, fake_opencast::SECOND] as $id) {
+            index::ensure(library::get_event($id));
+            $DB->insert_record('opencastvideo_index', [
+                'oceventid' => $id, 'sourcetype' => index::CAPTION, 'startms' => 0, 'endms' => 1, 'content' => 'Text',
+            ]);
+        }
+        opencastvideo_delete_instance((int) $unused->record->id);
+        library::clean_up();
+        $this->assertNotNull(library::get_event(fake_opencast::SECOND));
+        $this->mock_clock_with_frozen(time() + 8 * DAYSECS);
+        library::clean_up();
+        $this->assertNull(library::get_event(fake_opencast::SECOND));
+        $this->assertFalse($DB->record_exists('opencastvideo_index', ['oceventid' => fake_opencast::SECOND]));
+        $this->assertNotNull(library::get_event(fake_opencast::LECTURE));
+        $this->assertTrue($DB->record_exists('opencastvideo_index', ['oceventid' => fake_opencast::LECTURE]));
+    }
 }

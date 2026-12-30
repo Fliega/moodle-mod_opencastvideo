@@ -1978,6 +1978,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ocv *,
+    .ocv .ocv-progress .ocv-ring,
     .ocv *::after {
         animation: none;
         transition: none;

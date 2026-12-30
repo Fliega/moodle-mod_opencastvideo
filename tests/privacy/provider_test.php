@@ -151,7 +151,7 @@ final class provider_test extends testcase {
         $this->assertStringContainsString('Note of anna', $all);
         $this->assertStringContainsString('Question of anna', $all);
         $this->assertStringNotContainsString('of ben', $all);
-        $this->assertNotEmpty($writer->get_files([get_string('privacy:opencastvideo_notes', 'mod_opencastvideo')]));
+        $this->assertNotEmpty($writer->get_files([$name, get_string('privacy:opencastvideo_notes', 'mod_opencastvideo')]));
         $course = writer::with_context(\core\context\course::instance($this->course->id));
         $token = $course->get_data([$name, get_string('privacy:opencastvideo_tokens', 'mod_opencastvideo')]);
         $this->assertCount(1, $token->entries);

@@ -23,7 +23,7 @@
  */
 
 import Config from 'core/config';
-import {exception as showException, saveCancelPromise} from 'core/notification';
+import {alert as showAlert, exception as showException, saveCancelPromise} from 'core/notification';
 import {call} from 'mod_opencastvideo/repository';
 import {clock, fill, icon, make, texts} from 'mod_opencastvideo/util';
 
@@ -33,6 +33,7 @@ const KEYS = [
     'upload_toolarge', 'upload_filetype', 'upload_sending', 'upload_waiting', 'upload_checking',
     'upload_leave', 'upload_leavetext', 'upload_stop', 'upload_remaining', 'upload_status_receiving', 'upload_status_queued',
     'upload_status_processing', 'upload_status_done', 'upload_status_failed', 'upload_remove', 'upload_watch',
+    'upload_ended', 'upload_loggedout',
 ];
 /**
  * Size of a file for people.
@@ -46,6 +47,9 @@ const amount = (bytes) => bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `$
 const DELAYS = [1000, 3000, 8000, 15000, 30000];
 /** Milliseconds one piece may take. */
 const LIMIT = 300000;
+
+/** Codes of an ended session. */
+const LOGIN = ['requireloginerror', 'servicerequireslogin', 'invalidsesskey'];
 
 const sleep = (time) => new Promise((resolve) => {
     window.setTimeout(resolve, time);
@@ -276,6 +280,7 @@ export default class Uploader {
         this.stopped = stop;
         this.state(0, fill(strings.upload_sending, 0));
         let id = 0;
+        let loggedout = false;
         try {
             const upload = await call('start_upload', {
                 cmid: config.cmid,
@@ -309,10 +314,14 @@ export default class Uploader {
             this.clips = [];
             title.value = '';
         } catch (error) {
-            if (error.name !== 'AbortError') {
+            loggedout = Boolean(error.loggedout);
+            if (loggedout) {
+                // Any other request would leave this page without a word. The parts are deleted by the cleaning.
+                showAlert(strings.upload_ended, strings.upload_loggedout);
+            } else if (error.name !== 'AbortError') {
                 showException(error);
             }
-            if (id) {
+            if (id && !loggedout) {
                 await call('delete_upload', {cmid: config.cmid, id}).catch(() => null);
             }
         } finally {
@@ -320,7 +329,9 @@ export default class Uploader {
             this.region('uploading').hidden = true;
             this.region('drop').hidden = false;
             this.show();
-            this.watch();
+            if (!loggedout) {
+                this.watch();
+            }
         }
     }
 
@@ -352,9 +363,10 @@ export default class Uploader {
                 if (typeof data.size === 'number') {
                     return data.size;
                 }
-                if (['servicerequireslogin', 'invalidsesskey', 'nopermissions', 'error_storage'].includes(data.errorcode)) {
+                const loggedout = LOGIN.includes(data.errorcode);
+                if (loggedout || ['nopermissions', 'error_storage'].includes(data.errorcode)) {
                     // Trying again does not help.
-                    throw Object.assign(new Error(data.error), {refused: true});
+                    throw Object.assign(new Error(data.error), {refused: true, loggedout});
                 }
                 throw new Error(data.error);
             } catch (error) {
