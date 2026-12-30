@@ -131,4 +131,21 @@ final class library_test extends testcase {
         ob_end_clean();
         $this->assertContains('New one', array_column(library::events($activity), 'title'));
     }
+
+    /**
+     * A video is learned later if Opencast did not answer when the activity was saved. One that is gone is asked for once.
+     */
+    public function test_task_unknown_video(): void {
+        global $DB;
+        $activity = $this->activity();
+        $this->activity(['oceventid' => fake_opencast::SECOND]);
+        $DB->delete_records('opencastvideo_events');
+        unset($this->server->events[fake_opencast::SECOND]);
+        $this->assertNull(library::event_of($activity, ''));
+        ob_start();
+        \core\task\manager::get_scheduled_task('\mod_opencastvideo\task\sync_videos')->execute();
+        ob_end_clean();
+        $this->assertSame(library::READY, library::event_of($activity, '')->status);
+        $this->assertSame(library::MISSING, library::get_event(fake_opencast::SECOND)->status);
+    }
 }

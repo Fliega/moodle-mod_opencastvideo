@@ -57,6 +57,9 @@ class syncer {
         foreach (self::series($old) as $seriesid) {
             library::freshen_series($seriesid);
         }
+        foreach (self::unknown() as $eventid) {
+            library::refresh_event($eventid);
+        }
         $events = $DB->get_records_sql(
             'SELECT e.*
                FROM {opencastvideo_events} e
@@ -74,6 +77,27 @@ class syncer {
         foreach ($DB->get_records('opencastvideo_events', $waiting, 'timemodified DESC, id', '*', 0, self::MAX_EVENTS) as $event) {
             index::ensure($event);
         }
+    }
+
+    /**
+     * Videos that Moodle knows nothing about, because Opencast did not answer when the activity was saved or restored.
+     *
+     * @return string[]
+     */
+    private static function unknown(): array {
+        global $DB;
+        $rows = $DB->get_records_sql(
+            'SELECT o.oceventid
+               FROM {opencastvideo} o
+              WHERE o.oceventid IS NOT NULL AND o.retentionstate = 0
+                AND NOT EXISTS (SELECT 1 FROM {opencastvideo_events} e WHERE e.oceventid = o.oceventid)
+           GROUP BY o.oceventid
+           ORDER BY MAX(o.id) DESC',
+            [],
+            0,
+            self::MAX_EVENTS
+        );
+        return array_column($rows, 'oceventid');
     }
 
     /**

@@ -247,8 +247,19 @@ class library {
         global $DB;
         $row = self::get_event($eventid);
         $now = \core\di::get(\core\clock::class)->time();
+        if (!$row) {
+            // Without a row, the regular task would ask for this video again and again.
+            $DB->insert_record('opencastvideo_events', [
+                'oceventid' => $eventid,
+                'title' => $eventid,
+                'status' => self::MISSING,
+                'timechecked' => $now,
+                'timemodified' => $now,
+            ]);
+            return;
+        }
         // Opencast needs a moment until it knows a new upload.
-        if ($row && ($row->status !== self::PROCESSING || $row->timemodified < $now - HOURSECS)) {
+        if ($row->status !== self::PROCESSING || $row->timemodified < $now - HOURSECS) {
             $DB->update_record('opencastvideo_events', ['id' => $row->id, 'status' => self::MISSING, 'timemodified' => $now]);
         }
     }
