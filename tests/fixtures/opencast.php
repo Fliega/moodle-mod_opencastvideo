@@ -58,6 +58,11 @@ if (get_config('mod_opencastvideo', 'fakeuploaded')) {
         '2026-10-26T08:00:00Z'
     );
 }
+if (str_starts_with($path, '/ingest/') && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'json')) {
+    // The real server does the same.
+    http_response_code(406);
+    exit;
+}
 if (str_starts_with($path, '/ingest/ingest/')) {
     set_config('fakeuploaded', 1, 'mod_opencastvideo');
 }

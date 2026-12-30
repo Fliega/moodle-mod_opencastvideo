@@ -124,8 +124,8 @@ class podcast {
         $url = new \core\url('/mod/opencastvideo/rss.php', ['token' => $this->secret, 'e' => $event->oceventid]);
         $writer->startElement('enclosure');
         $writer->writeAttribute('url', $url->out(false));
-        $writer->writeAttribute('length', '0');
-        $writer->writeAttribute('type', 'audio/mp4');
+        $writer->writeAttribute('length', (string) $event->audiosize);
+        $writer->writeAttribute('type', $event->audiotype ?: 'video/mp4');
         $writer->endElement();
         $writer->endElement();
     }

@@ -41,8 +41,8 @@ class api_exception extends \moodle_exception {
         string $details = ''
     ) {
         $key = match (true) {
-            $status === 401, $status === 403 => 'error_opencastrefused',
             $status === 404 => 'error_videomissing',
+            $status >= 400 && $status < 500 && $status !== 429 => 'error_opencastrefused',
             default => 'error_opencastdown',
         };
         parent::__construct($key, 'mod_opencastvideo', '', null, $details);

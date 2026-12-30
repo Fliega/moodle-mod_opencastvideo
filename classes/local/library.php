@@ -194,6 +194,7 @@ class library {
             return;
         }
         $now = \core\di::get(\core\clock::class)->time();
+        $audio = isset($episode['streams']) ? manifest::audio($episode) : null;
         $data = [
             'ocseriesid' => $episode['seriesid'] ?: null,
             'title' => $episode['title'] !== '' ? $episode['title'] : $episode['id'],
@@ -205,6 +206,9 @@ class library {
             'hasslides' => (int) (!empty($episode['slides']) || $episode['texts'] !== ''),
             // Opencast signs addresses for a short time only, so the query is not kept.
             'preview' => strtok($episode['preview'], '?') ?: null,
+            // For podcast apps, which want to know this before they load the file.
+            'audiotype' => $audio['type'] ?? null,
+            'audiosize' => $audio['size'] ?? 0,
             'timestart' => $episode['start'],
         ];
         $row = self::get_event($episode['id']);

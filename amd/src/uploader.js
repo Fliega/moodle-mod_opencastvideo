@@ -34,6 +34,14 @@ const KEYS = [
     'upload_leave', 'upload_leavetext', 'upload_stop', 'upload_remaining', 'upload_status_receiving', 'upload_status_queued',
     'upload_status_processing', 'upload_status_done', 'upload_status_failed', 'upload_remove', 'upload_watch',
 ];
+/**
+ * Size of a file for people.
+ *
+ * @param {number} bytes
+ * @returns {string}
+ */
+const amount = (bytes) => bytes < 1048576 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+
 /** Waiting times after a failed piece, in milliseconds. */
 const DELAYS = [1000, 3000, 8000, 15000, 30000];
 /** Milliseconds one piece may take. */
@@ -200,7 +208,7 @@ export default class Uploader {
                     make('span', {text: clip.file.name}),
                     make(
                         'small',
-                        {text: `${(clip.file.size / 1048576).toFixed(1)} MB${clip.duration ? ` · ${clock(clip.duration)}` : ''}`}
+                        {text: `${amount(clip.file.size)}${clip.duration ? ` · ${clock(clip.duration)}` : ''}`}
                     ),
                 ]),
                 kind,

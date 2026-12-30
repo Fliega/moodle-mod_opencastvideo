@@ -111,6 +111,9 @@ final class sharing_test extends testcase {
         $this->assertCount(1, $feed->channel->item);
         $this->assertStringContainsString('Sorting lists', $xml);
         $this->assertStringNotContainsString('Graphs', $xml);
+        // Podcast apps skip files whose type is not what the feed says.
+        $audio = manifest::audio(library::episode(fake_opencast::LECTURE));
+        $this->assertSame($audio['type'], (string) $feed->channel->item->enclosure['type']);
         enrol_get_plugin('manual')->unenrol_user(
             array_values(enrol_get_instances($this->course->id, true))[0],
             $anna

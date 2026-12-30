@@ -73,7 +73,8 @@ class api_client {
         }
         $curl = new \curl();
         // Opencast answers with an HTTP digest challenge if this header is there. Basic is sent over the configured https.
-        $curl->setHeader([self::ACCEPT, 'Expect:']);
+        // The ingest service speaks XML and refuses requests that want JSON.
+        $curl->setHeader([str_starts_with($path, '/api/') ? self::ACCEPT : 'Accept: */*', 'Expect:']);
         $options = [
             'CURLOPT_USERPWD' => $this->config->username . ':' . $this->config->password,
             'CURLOPT_HTTPAUTH' => CURLAUTH_BASIC,

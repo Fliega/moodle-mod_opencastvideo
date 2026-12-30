@@ -718,10 +718,10 @@
 
 .ocv-tabs button {
     flex: 1 0 auto;
-    padding: 0.8rem 0.4rem 0.65rem;
+    padding: 0.8rem 0.3rem 0.65rem;
     border: 0;
     border-bottom: 3px solid transparent;
-    font-size: 0.9rem;
+    font-size: 0.86rem;
     color: var(--ocv-quiet);
     background: none;
 }
@@ -1448,7 +1448,7 @@
 }
 
 .ocv .ocv-clips {
-    margin-top: 1rem;
+    margin: 1rem 0 0.6rem;
 }
 
 .ocv-clips li {
