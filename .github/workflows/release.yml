@@ -1,7 +1,10 @@
 name: Release
 
+# Runs after the tests of main have passed, so that no untested version is released.
 on:
-  push:
+  workflow_run:
+    workflows: [Moodle Plugin CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -14,6 +17,9 @@ concurrency:
 
 jobs:
   release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -22,6 +28,7 @@ jobs:
       - name: Check out repository code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
       - name: Read version
@@ -57,8 +64,8 @@ jobs:
           RELEASE: ${{ steps.version.outputs.release }}
         run: |
           awk -v ver="$RELEASE" '
-            $0 == "## " ver { found = 1; next }
-            found && /^## / { exit }
+            index($0, "## [" ver "]") == 1 { found = 1; next }
+            found && (/^## / || /^\[/) { exit }
             found { print }
           ' CHANGELOG.md > dist/notes.md
           if [ ! -s dist/notes.md ]; then
