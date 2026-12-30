@@ -149,13 +149,35 @@ export default class Strip {
             element.style.insetInlineStart = `${100 * seconds / this.duration}%`;
             return element;
         };
+        // Marks that would cover each other become one: 60 questions on a phone would be a solid line otherwise.
+        const gap = 13 * this.duration / Math.max(1, box.clientWidth);
+        const thin = (list) => {
+            const groups = [];
+            [...list].sort((a, b) => a.seconds - b.seconds).forEach((one) => {
+                const last = groups[groups.length - 1];
+                if (last && one.seconds - last[0].seconds < gap) {
+                    last.push(one);
+                } else {
+                    groups.push([one]);
+                }
+            });
+            return groups;
+        };
         box.replaceChildren(
-            ...data.moments.map((moment) => {
+            ...thin(data.moments).map((group) => {
+                const moment = group.reduce((best, one) => (one.votes > best.votes ? one : best));
                 const element = mark('moment', moment.seconds, strings.mark_moment);
                 element.style.opacity = 0.45 + 0.55 * moment.votes / most;
                 return element;
             }),
-            ...(data.questions || []).map((question) => mark('question', question.seconds, strings.mark_question)),
+            ...thin(data.questions || []).map((group) => {
+                const element = mark('question', group[0].seconds, strings.mark_question);
+                if (group.length > 1) {
+                    element.title += ` (${group.length})`;
+                    element.classList.add('ocv-markmany');
+                }
+                return element;
+            }),
             ...data.polls.map((poll) => mark('poll', poll.seconds, strings.mark_poll)),
         );
     }

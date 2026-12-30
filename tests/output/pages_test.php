@@ -87,6 +87,29 @@ final class pages_test extends testcase {
     }
 
     /**
+     * A guest link that has ended shows a page of its own.
+     */
+    public function test_guest_ended(): void {
+        global $PAGE;
+        $html = $PAGE->get_renderer('core')->render_from_template('mod_opencastvideo/guest', ['ended' => true]);
+        $this->assertStringContainsString(get_string('guest_ended', 'mod_opencastvideo'), $html);
+        $this->assertStringNotContainsString('data-config', $html);
+    }
+
+    /**
+     * A video that is in a series and in an activity of its own counts once.
+     */
+    public function test_hub_total(): void {
+        $this->activity();
+        $this->activity(['displaymode' => activity::MODE_SERIES]);
+        $anna = $this->login('anna');
+        $data = (new hub($this->course, $anna))->export_for_template($GLOBALS['PAGE']->get_renderer('core'));
+        // The fourth video of the test server belongs to another series.
+        $this->assertCount(2, $data['cards']);
+        $this->assertStringStartsWith('3 videos', $data['total']);
+    }
+
+    /**
      * Activities without a video, with one in progress and with a missing one.
      */
     public function test_states(): void {

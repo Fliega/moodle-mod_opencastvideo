@@ -68,7 +68,6 @@ final class library_test extends testcase {
 
         $this->server->status = 503;
         $this->assertSame(library::READY, library::refresh_event(fake_opencast::LECTURE)->status);
-        $this->assertDebuggingCalled();
         $this->server->status = 0;
         unset($this->server->events[fake_opencast::LECTURE]);
         $this->assertNull(library::episode(fake_opencast::LECTURE, true));

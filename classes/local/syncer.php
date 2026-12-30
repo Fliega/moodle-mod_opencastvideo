@@ -118,4 +118,16 @@ class syncer {
             [$old]
         );
     }
+
+    /**
+     * Writes a fault of Opencast into the log of the task. A page goes on with what Moodle knows and stays quiet: with
+     * developer debugging, a message of a page would stop it, and the connection check shows the cause.
+     *
+     * @param \moodle_exception $e
+     */
+    public static function note(\moodle_exception $e): void {
+        if (CLI_SCRIPT && !PHPUNIT_TEST) {
+            mtrace('Opencast: ' . $e->getMessage() . ' ' . $e->debuginfo);
+        }
+    }
 }

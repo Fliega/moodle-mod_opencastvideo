@@ -66,7 +66,7 @@ class index {
             self::build($event);
             return true;
         } catch (api_exception $e) {
-            debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+            syncer::note($e);
             return false;
         } finally {
             $lock->release();
@@ -115,7 +115,7 @@ class index {
             if ($e->is_temporary()) {
                 throw $e;
             }
-            debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+            syncer::note($e);
             return '';
         }
     }

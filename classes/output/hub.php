@@ -77,7 +77,7 @@ class hub implements \core\output\renderable, \core\output\templatable {
         $progress = $this->progress();
         $cards = [];
         $latest = null;
-        $total = ['videos' => 0, 'seconds' => 0];
+        $lengths = [];
         foreach ($this->activities as $activity) {
             $events = array_values(array_filter(
                 library::events($activity),
@@ -86,8 +86,8 @@ class hub implements \core\output\renderable, \core\output\templatable {
             $rows = $progress[$activity->id] ?? [];
             foreach ($events as $event) {
                 $row = $rows[$event->oceventid] ?? null;
-                $total['videos']++;
-                $total['seconds'] += $event->status === library::READY ? (int) $event->duration : 0;
+                // A video can be in a series and in an activity of its own. It counts once.
+                $lengths[$event->oceventid] = $event->status === library::READY ? (int) $event->duration : 0;
                 $open = $row && $row->percentwatched < 95 && $row->lastposition > 5 && $event->status === library::READY;
                 if ($open && (!$latest || $row->timemodified > $latest['row']->timemodified)) {
                     $latest = ['activity' => $activity, 'event' => $event, 'row' => $row];
@@ -103,10 +103,10 @@ class hub implements \core\output\renderable, \core\output\templatable {
             'podcast' => self::has_podcast($this->course, $this->userid) && !isguestuser($this->userid),
             'haspodcast' => tokens::has_podcast((int) $this->course->id, $this->userid),
             'total' => get_string('hubtotal', 'mod_opencastvideo', [
-                'videos' => $total['videos'],
-                'length' => clock::length($total['seconds']),
+                'videos' => count($lengths),
+                'length' => clock::length(array_sum($lengths)),
             ]),
-            'hastotal' => $total['videos'] > 0,
+            'hastotal' => (bool) $lengths,
         ];
     }
 

@@ -128,7 +128,7 @@ class notes {
         try {
             return previews::download(previews::slide($event, $seconds));
         } catch (api_exception $e) {
-            debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+            syncer::note($e);
             return null;
         }
     }

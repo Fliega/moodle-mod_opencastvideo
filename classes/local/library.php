@@ -129,7 +129,7 @@ class library {
         try {
             self::episode($eventid, true);
         } catch (\moodle_exception $e) {
-            debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+            syncer::note($e);
         }
         return self::get_event($eventid);
     }
@@ -179,7 +179,7 @@ class library {
         try {
             self::refresh_series($seriesid);
         } catch (\moodle_exception $e) {
-            debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+            syncer::note($e);
         }
     }
 
@@ -369,7 +369,7 @@ class library {
                 $title = (string) (\core\di::get(api_client::class)->get_series($record->ocseriesid)['title'] ?? $title);
                 self::refresh_series($record->ocseriesid);
             } catch (api_exception $e) {
-                debugging($e->getMessage() . ' ' . $e->debuginfo, DEBUG_DEVELOPER);
+                syncer::note($e);
             }
             access::remember_series((int) $record->course, $record->ocseriesid, $title, (int) $USER->id);
         }

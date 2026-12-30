@@ -28,7 +28,7 @@
         "data": "{}"
     }
 }}
-<div class="ocv ocv-guest" id="ocv-{{uniqid}}" data-config="{{config}}" data-video="{{data}}">
+<div class="ocv ocv-guest" id="ocv-{{uniqid}}" {{#video}}data-config="{{config}}" data-video="{{data}}"{{/video}}>
     {{#ended}}
         <div class="ocv-empty">
             <span class="ocv-emptyicon" aria-hidden="true"><i class="fa fa-link-slash"></i></span>
