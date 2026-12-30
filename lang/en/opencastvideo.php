@@ -73,6 +73,7 @@ $string['check_account'] = 'Moodle is logged in as "{$a}".';
 $string['check_again'] = 'Check again';
 $string['check_failed'] = 'Opencast did not do what Moodle asked for: {$a}';
 $string['check_login'] = 'Opencast does not accept the user name or the password.';
+$string['check_needskey'] = 'Opencast opens video files only with a signed address, but signing is off in the settings of this plugin. Choose the kind of signing and enter the key.';
 $string['check_nohttps'] = 'The address does not start with https. The password and the videos can be read on their way through the network.';
 $string['check_nojoin'] = 'Joining several clips to one video is off, because no workflow for it is set. The plugin contains one in the folder "opencast".';
 $string['check_nosample'] = 'There is no published video yet, so the protection of the files could not be tried. Upload a video and check again.';

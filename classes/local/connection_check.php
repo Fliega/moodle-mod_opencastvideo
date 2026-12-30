@@ -97,7 +97,8 @@ class connection_check {
             $this->protection();
             $this->workflows();
         } catch (api_exception $e) {
-            $this->add(self::ERROR, 'failed', $e->getMessage(), (string) $e->debuginfo);
+            $key = $e->status === 401 ? 'login' : 'failed';
+            $this->add(self::ERROR, $key, (new \lang_string($e->errorcode, $e->module))->out(), (string) $e->debuginfo);
         }
         return $this->results;
     }
@@ -140,6 +141,8 @@ class connection_check {
         $signed = $this->status($this->signer->sign($url, ''));
         if ($signed >= 200 && $signed < 300) {
             $this->add(self::OK, 'protected');
+        } else if ($this->signer->sign($url, '') === $url) {
+            $this->add(self::ERROR, 'needskey', null, $plain);
         } else {
             $this->add(self::ERROR, 'refused', (string) $signed, $plain);
         }
