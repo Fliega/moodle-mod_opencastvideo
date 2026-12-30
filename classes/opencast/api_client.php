@@ -82,7 +82,8 @@ class api_client {
             'CURLOPT_TIMEOUT' => $timeout ?: $this->config->timeout,
             'CURLOPT_FOLLOWLOCATION' => false,
             'CURLOPT_NOPROGRESS' => false,
-            'CURLOPT_XFERINFOFUNCTION' => static fn($handle, $size, $loaded): int => $loaded > self::MAX_ANSWER ? 1 : 0,
+            // The newer CURLOPT_XFERINFOFUNCTION needs PHP 8.2.
+            'CURLOPT_PROGRESSFUNCTION' => static fn($handle, $size, $loaded): int => $loaded > self::MAX_ANSWER ? 1 : 0,
         ];
         $url = $this->config->url . $path;
         $body = $method === 'POST' ? $curl->post($url, $params, $options) : $curl->get($url, $params, $options);
@@ -345,7 +346,8 @@ class api_client {
             'CURLOPT_TIMEOUT' => 30,
             'CURLOPT_MAXREDIRS' => 3,
             'CURLOPT_NOPROGRESS' => false,
-            'CURLOPT_XFERINFOFUNCTION' => static fn($handle, $size, $loaded): int => $loaded > $limit ? 1 : 0,
+            // The newer CURLOPT_XFERINFOFUNCTION needs PHP 8.2.
+            'CURLOPT_PROGRESSFUNCTION' => static fn($handle, $size, $loaded): int => $loaded > $limit ? 1 : 0,
         ];
         if ($this->is_own_address($url)) {
             // Files that are not signed still need the account. A login is never sent to another server.

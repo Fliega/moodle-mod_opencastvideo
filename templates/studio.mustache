@@ -47,7 +47,7 @@
     <div class="ocv-studiohead">
         {{#videos.0}}
         <label class="ocv-pick"><span>{{#str}} video, mod_opencastvideo {{/str}}</span>
-            <select class="form-select custom-select" data-action="pick">
+            <select class="form-control form-select" data-action="pick">
                 {{#videos}}<option value="{{url}}"{{#selected}} selected{{/selected}}>{{title}}</option>{{/videos}}
             </select>
         </label>
@@ -72,8 +72,8 @@
                 <div class="ocv-fields">
                     <label>{{#str}} upload_name, mod_opencastvideo {{/str}}<input type="text" class="form-control" name="title" maxlength="255" value="{{title}}" required></label>
                     <label>{{#str}} upload_presenter, mod_opencastvideo {{/str}}<input type="text" class="form-control" name="presenter" maxlength="255" value="{{presenter}}"></label>
-                    {{#series.0}}<label>{{#str}} upload_series, mod_opencastvideo {{/str}}<select class="form-select custom-select" name="series">{{#series}}<option value="{{id}}">{{title}}</option>{{/series}}</select></label>{{/series.0}}
-                    {{#workflows.0}}<label>{{#str}} upload_workflow, mod_opencastvideo {{/str}}<select class="form-select custom-select" name="workflow">{{#workflows}}<option value="{{id}}">{{title}}</option>{{/workflows}}</select></label>{{/workflows.0}}
+                    {{#series.0}}<label>{{#str}} upload_series, mod_opencastvideo {{/str}}<select class="form-control form-select" name="series">{{#series}}<option value="{{id}}">{{title}}</option>{{/series}}</select></label>{{/series.0}}
+                    {{#workflows.0}}<label>{{#str}} upload_workflow, mod_opencastvideo {{/str}}<select class="form-control form-select" name="workflow">{{#workflows}}<option value="{{id}}">{{title}}</option>{{/workflows}}</select></label>{{/workflows.0}}
                 </div>
                 {{#replaces}}<p class="ocv-info">{{#str}} upload_replaces, mod_opencastvideo {{/str}}</p>{{/replaces}}
                 <div class="ocv-actions">
@@ -154,12 +154,12 @@
             {{/policy}}
             {{^policy}}{{#captions}}
             <form class="ocv-copyrow" data-region="aiform">
-                <select class="form-select custom-select" name="type" aria-label="{{#str}} ai_type, mod_opencastvideo {{/str}}">
+                <select class="form-control form-select" name="type" aria-label="{{#str}} ai_type, mod_opencastvideo {{/str}}">
                     <option value="summary">{{#str}} ai_summary, mod_opencastvideo {{/str}}</option>
                     <option value="flashcards">{{#str}} ai_flashcards, mod_opencastvideo {{/str}}</option>
                     <option value="translation">{{#str}} ai_translation, mod_opencastvideo {{/str}}</option>
                 </select>
-                <select class="form-select custom-select" name="lang" aria-label="{{#str}} language {{/str}}">{{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}</select>
+                <select class="form-control form-select" name="lang" aria-label="{{#str}} language {{/str}}">{{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}</select>
                 <button type="submit" class="btn btn-secondary btn-sm">{{#str}} ai_request, mod_opencastvideo {{/str}}</button>
             </form>
             <small class="ocv-info">{{#str}} ai_sends, mod_opencastvideo, {{provider}} {{/str}}</small>
