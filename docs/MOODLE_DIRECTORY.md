@@ -6,68 +6,63 @@ Opencast Video: lecture recordings, transcript, notes
 
 ## Short summary
 
-Lecture recordings from Opencast as a Moodle activity: camera and slides side by side, searchable transcript, chapters, notes, questions, polls, upload and watch report. For Moodle 4.5 to 5.3.
+Lecture recordings from Opencast as a Moodle activity: slides and camera side by side, searchable transcript, chapters, private notes, questions, polls, upload and watch report. Needs an Opencast server. For Moodle 4.5 to 5.3.
 
 ## Description
 
-Opencast Video adds lecture recordings from an Opencast server to a Moodle course. Students watch camera and slides side by side, search the transcript and write notes at a moment of the video. Teachers upload recordings without leaving Moodle and see which parts are watched again.
+Week 3, minute 32. That is where the lecturer explained capacity, but the student looking for it two days before the exam does not know that. They have six recordings of ninety minutes and a vague memory.
 
-The plugin needs an Opencast server (version 13 or later) with its External API. It is a single activity and has no other dependencies. It is not made or endorsed by the Opencast project.
+With Opencast Video they type "capacity" and get the sentences in which the word was said and the slides on which it stood, in all recordings of the course. One click, and the lecture plays from there. The plugin is a Moodle activity for schools and universities that keep their recordings in Opencast.
 
-### For students
+**First question: do you have Opencast?**
 
-- Watch camera and slides together, make one of them large, or listen only.
-- Click a sentence in the transcript to jump to it. Search all videos of the course, in what was said and in what stood on the slides.
-- Save a slide with one click, add a note, and download all notes as PDF or Markdown before an exam.
-- Ask a question at the exact second. Others can reply and support it.
-- Mark key moments. The line below the video shows which parts the class has marked.
-- Continue on another device where you stopped, or subscribe to the recordings as a private podcast.
+You need an Opencast server, version 13 or later, with its External API. The plugin does not include one, and without it there is nothing to play. It is not made or endorsed by the Opencast project. If you have no Opencast and only want to show a few files, the File or Page activity of Moodle will do.
 
-### For teachers
+**Watching, listening, writing down**
 
-- Drop camera and slides into the page. The upload goes on after a lost connection, and several clips can become one video with chapters.
-- Take over chapters from the titles on the slides.
-- Stop the video with a short poll and see the totals.
-- Open the watch report to find parts that were watched again, and places where people stopped.
-- Let Moodle complete and grade the activity by the share of the video that was really watched.
-- Copy a link to a moment for the feedback of a quiz, or a code that shows the video in a page or book.
+They see slides and camera next to each other, make one of them larger, or only listen. The transcript runs along. When a slide matters, one click puts it into their notes, together with the moment. The notes are private and can be downloaded as a PDF before the exam. If something is unclear, they ask at that second of the video, and others can say that they have the same question.
 
-### For administrators
+**Where the class stops watching**
 
-- A connection check names what is missing. It also tells whether video files can be opened without a login.
-- Video files are opened with signed addresses that end after a set time.
-- Teachers can only use the series of their own courses. Separate groups are respected in questions, marks and the report.
-- Recordings can be hidden or taken away some time after the end of a course. Teachers get a message before.
-- Podcasts, guest links and AI texts can be switched off.
+A curve of the recording. Where it rises, people have played the part again; perhaps the explanation was too fast. Where it falls, they have stopped watching.
 
-### Outside service
+You can let the activity complete when a share of the video was watched. 80 to 90 percent is sensible, because hardly anybody watches the last seconds. Jumping to the end does not count, and playing a part twice counts once. It is still only a record of what was played. Somebody may have been making coffee.
 
-Without an Opencast server the activity can be added, but it has no video to show. Moodle talks to Opencast with one service account whose password stays on the Moodle server. The browser loads the video files directly from Opencast. Names of students are not sent there.
+Recordings are uploaded in Moodle: drop camera and slides into the page. After a lost connection the upload goes on where it stopped. A poll can stop the video and ask one question; you see the totals, never who chose what.
 
-### Privacy
+**Connecting the two servers**
 
-Progress, notes, questions, votes and podcast addresses are stored in the database of your Moodle site. The Privacy API covers export and deletion. Notes are private, and teachers see only totals of polls. Guest links and podcast addresses are stored as a hash and can be ended.
+Under Site administration > Plugins > Activity modules > Opencast Video, enter the address, the user name and the password of an Opencast account. Then select Check the connection. It tells you what is missing. No other Moodle plugin is required. Cron must run every minute, and uploads need free space in Moodle until Opencast has them.
 
-### Setting up
+**Please read this before you go live**
 
-1. Install the plugin and enter address, user name and password of Opencast.
-2. Select Check the connection and follow its hints.
-3. Add an Opencast Video activity to a course, then choose a recording or upload one.
+Unless your Opencast uses signed addresses, anybody who knows the address of a video file can open it without a login. Signing is off in the plugin until you set it up, because both sides must match. The connection check tells you which case you have, and the guide describes the steps.
 
-### Optional help from AI
+**What will not work**
 
-If an administrator switches it on, a teacher can ask for a summary, study cards or translated captions. It uses the AI provider of Moodle or a service with an OpenAI compatible interface, also one on your own server. Only the captions are sent, and students see a text only after the teacher has released it.
+- live streams
+- transcript and search for a recording without captions
+- slides, if your Opencast workflow does not detect them
+- downloads in the Moodle app, which opens the activity in the browser
 
-### Limits
+I tested with Opencast 19 and a course of 302 test learners. Other versions of Opencast, iPhones and hundreds of people at once have not been tried.
 
-- Transcript and search need captions, and slides need a workflow that finds them. Opencast makes both, depending on its workflows.
-- Progress shows what was played. It does not prove attention.
-- Live streams are not supported. In the Moodle App the activity opens in the browser.
-- Uploads need free space on the Moodle server until Opencast has the files.
+**Who gets to know what**
 
-### Tests
+Watch progress, notes, questions, votes and podcast addresses are stored in Moodle, and the Privacy API exports and deletes them. The browser loads the video directly from Opencast, so that server sees the network address of the viewer, but no name. With an upload, it gets the title and the presenter.
 
-Version 1.0.0 was checked with 82 unit tests on Moodle 4.5 and 5.3 (PostgreSQL, MariaDB and MySQL), 13 browser scenarios in Chrome and Firefox with accessibility checks, a real Opencast 19 server, and a course with 302 learners. These figures do not replace a trial on your own site.
+Summaries and translated captions from an AI service are possible, but off. If an administrator switches them on and a teacher asks for one, the captions are sent. Students see the text only after the teacher has released it.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Opencast Video. Slides and camera side by side. A search for the word capacity finds one slide and two spoken sentences, and the last one jumps to minute 32:27 of the lecture.
+2. A lecture video in a Moodle course with slides and speaker side by side, the transcript beside it, and 45 percent watched of a goal of 85.
+3. Notes that belong to a moment of the video. One of them holds the slide that was visible at that time.
+4. A short question during the video: is the recurrence clear? Teachers see only the totals.
+5. A search through all videos of the course. The word capacity is found in what was said and on the slides, with the time of each place.
+6. The watch report for teachers: 257 of 302 learners have started, 61 percent reached the end, and a chart shows which parts were played again.
 
 ## Tags
 
