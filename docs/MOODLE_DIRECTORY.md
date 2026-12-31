@@ -10,7 +10,7 @@ Lecture recordings from Opencast as a Moodle activity: slides and camera side by
 
 ## Description
 
-`Activity` `mod/opencastvideo`
+`Activity [mod/opencastvideo]`
 
 Lecture recordings from Opencast, right in the Moodle course: slides and camera side by side, and a transcript to search. You need an Opencast server (version 13 or later), but no other Moodle plugin.
 
