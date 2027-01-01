@@ -42,7 +42,7 @@
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
 | Opencast | 13 or later with the External API; tested with Opencast 19 |
-| Release | 1.0.1 (stable) |
+| Release | 1.0.2 (stable) |
 | Player | Paella Player 2, included |
 
 ## Configuration
