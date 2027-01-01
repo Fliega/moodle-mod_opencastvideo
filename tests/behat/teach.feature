@@ -126,3 +126,54 @@ Feature: Teachers add and prepare videos
     When I open the page of the embed code
     And I play the video
     Then I should see 2 streams of the video
+
+  Scenario: Chapters and the chosen recording stay on the page when the login has ended
+    Given the following "activities" exist:
+      | activity      | name      | course | idnumber | oceventid     |
+      | opencastvideo | Lecture 1 | ALGO   | v1       | video-sorting |
+      | opencastvideo | Lecture 7 | ALGO   | v7       | -             |
+    And I am on the "Lecture 1" "opencastvideo activity" page logged in as teacher
+    And I follow "Studio"
+    And I click on "Add chapter" "button"
+    And I set the field "Title of the chapter" to "Why p<0.05 & n>30"
+    When the session of "teacher" ends during the video
+    And I click on "Save chapters" "button"
+    Then I should see "You are not logged in any more" in the "[data-region='toast']" "css_element"
+    And the field "Title of the chapter" matches value "Why p<0.05 & n>30"
+    And I am on the "Lecture 7" "opencastvideo activity" page logged in as teacher
+    And I follow "Upload a video"
+    And I choose the recording "presenter.mp4" for the upload
+    And the session of "teacher" ends during the video
+    And I click on "Upload" "button" in the "[data-region='uploaddetails']" "css_element"
+    And I should see "You are not logged in any more" in the ".modal-body" "css_element"
+    And I click on "OK" "button" in the ".modal-dialog" "css_element"
+    And I should see "presenter.mp4" in the "[data-region='clips']" "css_element"
+
+  Scenario: With separate groups the report shows a teacher only the own group
+    Given the following "users" exist:
+      | username | firstname | lastname |
+      | ben      | Ben       | Okafor   |
+      | tutor    | Tara      | Tutor    |
+    And the following "course enrolments" exist:
+      | user  | course | role    |
+      | ben   | ALGO   | student |
+      | tutor | ALGO   | teacher |
+    And the following "groups" exist:
+      | name    | course | idnumber |
+      | Group A | ALGO   | GA       |
+      | Group B | ALGO   | GB       |
+    And the following "group members" exist:
+      | user  | group |
+      | anna  | GA    |
+      | tutor | GA    |
+      | ben   | GB    |
+    And the following "activities" exist:
+      | activity      | name      | course | idnumber | oceventid     | groupmode |
+      | opencastvideo | Lecture 1 | ALGO   | v1       | video-sorting | 1         |
+    When I am on the "Lecture 1" "opencastvideo activity" page logged in as tutor
+    And I navigate to "Watch report" in current page administration
+    Then I should see "Anna Muster"
+    And I should not see "Ben Okafor"
+    And I am on the "Lecture 1" "opencastvideo activity" page logged in as teacher
+    And I navigate to "Watch report" in current page administration
+    And I should see "Ben Okafor"

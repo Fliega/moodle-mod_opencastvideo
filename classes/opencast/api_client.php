@@ -29,7 +29,7 @@ namespace mod_opencastvideo\opencast;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class api_client {
-    /** Version of the External API that is asked for. Opencast 14 and later know it. */
+    /** Version of the External API that is asked for. */
     private const ACCEPT = 'Accept: application/v1.8.0+json';
     /** Largest answer that is read, in bytes. */
     private const MAX_ANSWER = 20971520;
@@ -78,6 +78,9 @@ class api_client {
         $options = [
             'CURLOPT_USERPWD' => $this->config->username . ':' . $this->config->password,
             'CURLOPT_HTTPAUTH' => CURLAUTH_BASIC,
+            // Moodle does not check certificates by itself, and this request carries a password.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
             'CURLOPT_CONNECTTIMEOUT' => 5,
             'CURLOPT_TIMEOUT' => $timeout ?: $this->config->timeout,
             'CURLOPT_FOLLOWLOCATION' => false,
@@ -345,6 +348,9 @@ class api_client {
             'CURLOPT_CONNECTTIMEOUT' => 5,
             'CURLOPT_TIMEOUT' => 30,
             'CURLOPT_MAXREDIRS' => 3,
+            // Files can come from a server of their own, and their signed addresses open a protected recording.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
             'CURLOPT_NOPROGRESS' => false,
             // The newer CURLOPT_XFERINFOFUNCTION needs PHP 8.2.
             'CURLOPT_PROGRESSFUNCTION' => static fn($handle, $size, $loaded): int => $loaded > $limit ? 1 : 0,

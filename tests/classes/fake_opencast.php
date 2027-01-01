@@ -53,6 +53,10 @@ class fake_opencast {
     public array $acl = [];
     /** @var int Status for all answers, 0 for normal ones */
     public int $status = 0;
+    /** @var string Start of a path that is worked on, but whose answer is lost on the way back */
+    public string $lost = '';
+    /** @var \Throwable|null Error in the code of Moodle while it asks */
+    public ?\Throwable $error = null;
 
     /**
      * Server with its videos.
@@ -141,11 +145,15 @@ class fake_opencast {
      */
     public function respond(string $method, string $path, array $params = []): array {
         $this->requests[] = "$method $path";
+        if ($this->error) {
+            throw $this->error;
+        }
         if ($this->status) {
             return [$this->status, 'The server is not well'];
         }
         if ($method === 'POST' || str_starts_with($path, '/ingest/')) {
-            return $this->post($path, $params);
+            $answer = $this->post($path, $params);
+            return $this->lost !== '' && str_starts_with($path, $this->lost) ? [504, 'The answer took too long'] : $answer;
         }
         $parts = explode('/', trim($path, '/'));
         $id = rawurldecode($parts[2] ?? '');

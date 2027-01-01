@@ -109,7 +109,14 @@ class Transcript {
             this.back,
         );
         this.search.addEventListener('input', () => this.filter());
-        this.language.addEventListener('change', () => this.load(this.language.value));
+        this.language.addEventListener('change', async() => {
+            try {
+                await this.load(this.language.value);
+            } catch (error) {
+                this.language.value = this.lang;
+                this.page.fail(error);
+            }
+        });
         this.list.addEventListener('click', (event) => {
             const cue = event.target.closest('[data-start]');
             if (cue) {
@@ -151,7 +158,13 @@ class Transcript {
      * @returns {Promise<object>}
      */
     async load(lang = '') {
+        const number = this.latest = (this.latest || 0) + 1;
         const answer = await this.page.call('get_transcript', {lang});
+        if (number !== this.latest) {
+            // Another language was chosen while this answer was on its way.
+            return answer;
+        }
+        this.lang = answer.lang;
         this.language.replaceChildren(...answer.languages.map((one) => (
             make('option', {value: one.code, text: one.name, selected: one.code === answer.lang})
         )));

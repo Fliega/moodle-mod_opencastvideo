@@ -193,4 +193,49 @@ final class library_test extends testcase {
         $this->assertNotNull(library::get_event(fake_opencast::LECTURE));
         $this->assertTrue($DB->record_exists('opencastvideo_index', ['oceventid' => fake_opencast::LECTURE]));
     }
+
+    /**
+     * Two activities show the same video. Deleting one leaves the video, its words and the work in the other.
+     */
+    public function test_shared_video(): void {
+        global $DB;
+        $first = $this->activity(['name' => 'Week 1']);
+        $second = $this->activity(['name' => 'Revision']);
+        $event = library::get_event(fake_opencast::LECTURE);
+        index::ensure($event);
+        $anna = $this->login('anna');
+        foreach ([$first, $second] as $activity) {
+            (new notes($activity, $anna))->add($event, 5, 'Note for ' . $activity->name(), true);
+            (new progress($activity, $anna))->report($event, 10, [0]);
+        }
+        opencastvideo_delete_instance($first->id);
+        $this->mock_clock_with_frozen(time() + 30 * DAYSECS);
+        library::clean_up();
+        $this->assertCount(4, index::cues($event->oceventid, 'en'));
+        $notes = new notes($second, $anna);
+        $this->assertSame(['Note for Revision'], array_column($notes->get(), 'content'));
+        $this->assertNotNull($notes->image(array_values($notes->get())[0]));
+        $this->assertSame(1, $DB->count_records('opencastvideo_analytics'));
+        $this->assertSame(1, $DB->count_records('opencastvideo_notes'));
+        $this->assertSame(1, $DB->count_records('files', ['filearea' => notes::FILEAREA, 'filename' => 'slide.jpg']));
+    }
+
+    /**
+     * Whatever Opencast says about a video fits into the table, and signs of mathematics are no tags.
+     */
+    public function test_strange_answers(): void {
+        $this->activity();
+        $event = &$this->server->events[fake_opencast::LECTURE];
+        $event['title'] = 'Why p<0.05 & n>30 ' . str_repeat('ä', 300);
+        $event['presenter'] = array_fill(0, 40, 'Sarah <J> Jenkins');
+        $type = 'video/mp4; codecs="avc1.640028, mp4a.40.2"; profiles="isom,iso2,mp41"';
+        $event['publications'][0]['media'][1]['mediatype'] = $type;
+        $row = library::refresh_event(fake_opencast::LECTURE);
+        $this->assertStringStartsWith('Why p<0.05 & n>30 ä', $row->title);
+        $this->assertSame(255, \core_text::strlen($row->title));
+        $this->assertStringStartsWith('Sarah <J> Jenkins, ', $row->presenter);
+        $event['publications'][0]['media'][] = ['flavor' => 'audio/delivery', 'mediatype' => 'audio/' . str_repeat('x', 80),
+            'has_audio' => true, 'has_video' => false, 'url' => 'https://opencast.example.com/static/a.mp3'];
+        $this->assertSame(50, strlen((string) library::refresh_event(fake_opencast::LECTURE)->audiotype));
+    }
 }

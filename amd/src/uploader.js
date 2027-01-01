@@ -23,8 +23,9 @@
  */
 
 import Config from 'core/config';
-import {alert as showAlert, exception as showException, saveCancelPromise} from 'core/notification';
-import {call} from 'mod_opencastvideo/repository';
+import {alert as showAlert, saveCancelPromise} from 'core/notification';
+import {call, LOGGEDOUT} from 'mod_opencastvideo/repository';
+import {explain, isLoggedOut} from 'mod_opencastvideo/fault';
 import {clock, fill, icon, make, texts} from 'mod_opencastvideo/util';
 
 const KEYS = [
@@ -48,11 +49,19 @@ const DELAYS = [1000, 3000, 8000, 15000, 30000];
 /** Milliseconds one piece may take. */
 const LIMIT = 300000;
 
-/** Codes of an ended session. */
-const LOGIN = ['requireloginerror', 'servicerequireslogin', 'invalidsesskey'];
-
-const sleep = (time) => new Promise((resolve) => {
-    window.setTimeout(resolve, time);
+/**
+ * Waits, but not longer than until somebody stops the upload.
+ *
+ * @param {number} time
+ * @param {AbortSignal} signal
+ * @returns {Promise}
+ */
+const sleep = (time, signal) => new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, time);
+    signal.addEventListener('abort', () => {
+        window.clearTimeout(timer);
+        resolve();
+    }, {once: true});
 });
 
 /**
@@ -79,10 +88,12 @@ export default class Uploader {
     /**
      * @param {HTMLElement} root
      * @param {object} config
+     * @param {Function} isBusy Whether somebody is writing something on the page
      */
-    constructor(root, config) {
+    constructor(root, config, isBusy = () => false) {
         this.root = root;
         this.config = config;
+        this.isBusy = isBusy;
         this.clips = [];
         this.stopped = null;
     }
@@ -269,6 +280,9 @@ export default class Uploader {
      * Sends all files.
      */
     async send() {
+        if (this.stopped) {
+            return;
+        }
         const {strings, config, clips} = this;
         const {title, presenter, series, workflow} = this.region('uploadform').elements;
         const stop = new AbortController();
@@ -281,6 +295,7 @@ export default class Uploader {
         this.state(0, fill(strings.upload_sending, 0));
         let id = 0;
         let loggedout = false;
+        let reason = '';
         try {
             const upload = await call('start_upload', {
                 cmid: config.cmid,
@@ -310,16 +325,16 @@ export default class Uploader {
                 before += file.size;
             }
             this.state(100, strings.upload_checking);
-            await call('finish_upload', {id});
+            await this.finish(id, stop.signal);
             this.clips = [];
             title.value = '';
         } catch (error) {
-            loggedout = Boolean(error.loggedout);
+            loggedout = isLoggedOut(error);
             if (loggedout) {
-                // Any other request would leave this page without a word. The parts are deleted by the cleaning.
-                showAlert(strings.upload_ended, strings.upload_loggedout);
-            } else if (error.name !== 'AbortError') {
-                showException(error);
+                // Nothing can be deleted without a login. The parts are deleted by the cleaning.
+                reason = strings.upload_loggedout;
+            } else if (!stop.signal.aborted) {
+                reason = await explain(error) || error.message;
             }
             if (id && !loggedout) {
                 await call('delete_upload', {cmid: config.cmid, id}).catch(() => null);
@@ -329,8 +344,32 @@ export default class Uploader {
             this.region('uploading').hidden = true;
             this.region('drop').hidden = false;
             this.show();
+            if (reason) {
+                showAlert(strings.upload_ended, reason);
+            }
             if (!loggedout) {
                 this.watch();
+            }
+        }
+    }
+
+    /**
+     * Hands the files over. The server knows an upload that was handed over already, so a lost answer can be asked for again.
+     *
+     * @param {number} id
+     * @param {AbortSignal} signal
+     */
+    async finish(id, signal) {
+        for (let attempt = 0; ; attempt++) {
+            try {
+                await call('finish_upload', {id});
+                return;
+            } catch (error) {
+                if (error.errorcode || signal.aborted || attempt >= DELAYS.length) {
+                    throw error;
+                }
+                this.region('uploadstate').textContent = this.strings.upload_waiting;
+                await sleep(DELAYS[attempt], signal);
             }
         }
     }
@@ -347,6 +386,9 @@ export default class Uploader {
      */
     async piece(id, clip, offset, body, signal) {
         for (let attempt = 0; ; attempt++) {
+            if (signal.aborted) {
+                throw new DOMException('', 'AbortError');
+            }
             const query = new URLSearchParams({id, clip, offset, sesskey: Config.sesskey});
             const limit = new AbortController();
             const timer = window.setTimeout(() => limit.abort(), LIMIT);
@@ -360,15 +402,15 @@ export default class Uploader {
                     signal: limit.signal,
                 });
                 const data = await answer.json();
-                if (typeof data.size === 'number') {
+                if (typeof data.size === 'number' && data.size !== offset) {
                     return data.size;
                 }
-                const loggedout = LOGIN.includes(data.errorcode);
-                if (loggedout || ['nopermissions', 'error_storage'].includes(data.errorcode)) {
+                if ([...LOGGEDOUT, 'nopermissions', 'error_storage'].includes(data.errorcode)) {
                     // Trying again does not help.
-                    throw Object.assign(new Error(data.error), {refused: true, loggedout});
+                    throw Object.assign(new Error(data.error), {refused: true, errorcode: data.errorcode});
                 }
-                throw new Error(data.error);
+                // An answer without a byte more than before is a failure too.
+                throw Object.assign(new Error(data.error || 'failed'), {errorcode: data.errorcode});
             } catch (error) {
                 if (signal.aborted) {
                     throw new DOMException('', 'AbortError');
@@ -377,7 +419,7 @@ export default class Uploader {
                     throw error;
                 }
                 this.region('uploadstate').textContent = this.strings.upload_waiting;
-                await sleep(DELAYS[attempt]);
+                await sleep(DELAYS[attempt], signal);
             } finally {
                 window.clearTimeout(timer);
                 signal.removeEventListener('abort', abort);
@@ -407,6 +449,11 @@ export default class Uploader {
             uploads = await call('get_uploads', {cmid: this.config.cmid});
         } catch (error) {
             window.console.warn(error);
+            if (!isLoggedOut(error)) {
+                // What was shown stays, and the next try comes later.
+                this.again();
+            }
+            return;
         }
         const {strings, config} = this;
         const list = this.region('uploads');
@@ -418,7 +465,7 @@ export default class Uploader {
             failed: 'circle-xmark',
         };
         if (this.before?.some((one) => one.status !== 'done' && uploads.some((now) => now.id === one.id && now.status === 'done'))
-                && !this.stopped && !this.clips.length) {
+                && !this.stopped && !this.clips.length && !this.isBusy()) {
             // The new video can be prepared now.
             window.location.reload();
             return;
@@ -430,7 +477,13 @@ export default class Uploader {
                 type: 'button', 'class': 'ocv-small', 'aria-label': strings.upload_remove, title: strings.upload_remove,
             }, [icon('xmark')]);
             remove.addEventListener('click', async() => {
-                await call('delete_upload', {cmid: config.cmid, id: upload.id}).catch(showException);
+                remove.disabled = true;
+                try {
+                    await call('delete_upload', {cmid: config.cmid, id: upload.id});
+                } catch (error) {
+                    showAlert(strings.upload_remove, await explain(error) || error.message);
+                }
+                remove.disabled = false;
                 this.watch();
             });
             const removable = upload.own && !this.stopped && ['receiving', 'failed', 'done'].includes(upload.status);
@@ -449,8 +502,16 @@ export default class Uploader {
             ]);
         }));
         if (uploads.some((upload) => ['queued', 'processing'].includes(upload.status))) {
-            this.timer = window.setTimeout(() => (document.hidden ? this.later() : this.watch()), 15000);
+            this.again();
         }
+    }
+
+    /**
+     * Looks again in a while.
+     */
+    again() {
+        window.clearTimeout(this.timer);
+        this.timer = window.setTimeout(() => (document.hidden ? this.later() : this.watch()), 15000);
     }
 
     /**

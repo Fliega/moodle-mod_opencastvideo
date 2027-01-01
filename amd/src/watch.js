@@ -22,15 +22,15 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {exception as showException} from 'core/notification';
 import Pending from 'core/pending';
 import Player from 'mod_opencastvideo/player';
 import Progress from 'mod_opencastvideo/progress';
 import Strip from 'mod_opencastvideo/strip';
-import {call, LOGGEDOUT} from 'mod_opencastvideo/repository';
+import {call} from 'mod_opencastvideo/repository';
+import {explain, isLoggedOut, report} from 'mod_opencastvideo/fault';
 import {init as initPanel} from 'mod_opencastvideo/panel';
 import {init as initPolls} from 'mod_opencastvideo/polls';
-import {clock, copy, fill, icon, make, remember, texts} from 'mod_opencastvideo/util';
+import {clock, copy, fill, icon, make, readingTime, remember, texts} from 'mod_opencastvideo/util';
 
 /** Shortest pause that is skipped, in milliseconds. */
 const PAUSE = 15000;
@@ -38,7 +38,7 @@ const PAUSE = 15000;
 const KEYS = [
     'resumefrom', 'startover', 'skipped', 'linkcopied', 'error_play', 'tryagain', 'momentadded', 'momentremoved',
     'upnext', 'playnext', 'watchagain', 'finishedvideo', 'notsaved', 'savedagain', 'loggedout',
-    'textloggedout', 'textnotsaved', 'goalreached', 'listening',
+    'goalreached', 'listening',
 ];
 
 /**
@@ -102,20 +102,17 @@ class Page {
         toast.textContent = text;
         toast.classList.add('ocv-shown');
         window.clearTimeout(this.toastTimer);
-        this.toastTimer = window.setTimeout(() => toast.classList.remove('ocv-shown'), Math.max(3500, 80 * text.length));
+        this.toastTimer = window.setTimeout(() => toast.classList.remove('ocv-shown'), readingTime(text));
     }
 
     /**
-     * Tells that something was not saved. Without a connection Moodle can load neither its dialogue nor a text.
+     * Tells that something did not work.
      *
      * @param {Error} error
+     * @param {boolean} written Whether somebody has typed what was sent
      */
-    fail(error) {
-        if (error.errorcode && !LOGGEDOUT.includes(error.errorcode)) {
-            showException(error);
-            return;
-        }
-        this.toast(error.errorcode ? this.strings.textloggedout : this.strings.textnotsaved);
+    fail(error, written = false) {
+        report(error, (text) => this.toast(text), written);
     }
 
     /**
@@ -164,22 +161,24 @@ class Page {
 
     /**
      * Gets new addresses when a file cannot be read, and says so if that does not help.
+     *
+     * @param {string} reason Why this cannot work any more
      */
-    async fault() {
+    async fault(reason = '') {
         const now = Date.now();
-        if (this.config.offline || now - this.renewed < 60000) {
+        if (reason || this.config.offline || now - this.renewed < 60000) {
             const again = make('button', {type: 'button', 'class': 'btn btn-light', text: this.strings.tryagain});
             again.addEventListener('click', () => {
                 this.renewed = 0;
                 this.overlay(null);
-                if (this.config.offline) {
+                if (reason || this.config.offline) {
                     window.location.reload();
                 } else {
                     this.fault();
                 }
             });
             this.overlay(make('div', {'class': 'ocv-card', role: 'alert'}, [
-                make('p', {text: this.strings.error_play}),
+                make('p', {text: reason || this.strings.error_play}),
                 again,
             ]));
             return;
@@ -195,7 +194,7 @@ class Page {
             this.region('poster').hidden = true;
         } catch (error) {
             window.console.warn(error);
-            this.fault();
+            this.fault(isLoggedOut(error) ? await explain(error) : '');
         }
     }
 }
@@ -352,7 +351,7 @@ const setUpMoments = (page, strip) => {
             show();
             page.toast(marked ? page.strings.momentadded : page.strings.momentremoved);
         } catch (error) {
-            showException(error);
+            page.fail(error);
         } finally {
             button.disabled = false;
         }
@@ -430,8 +429,9 @@ export const init = async(root, given = null) => {
         setUpSilence(page, cues);
     } catch (error) {
         const poster = root.querySelector('[data-region="poster"]');
+        const text = await explain(error);
         poster.classList.add('ocv-broken');
-        poster.querySelector('.ocv-posteractions').replaceChildren(make('p', {role: 'alert', text: error.message}));
+        poster.querySelector('.ocv-posteractions').replaceChildren(make('p', {role: 'alert', text: text || error.message}));
         window.console.warn(error);
     } finally {
         pending.resolve();

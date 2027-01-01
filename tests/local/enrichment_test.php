@@ -47,17 +47,17 @@ final class enrichment_test extends testcase {
     /**
      * Service that gives fixed answers.
      *
-     * @param string[] $answers
+     * @param array $answers Texts, or errors that are thrown
      */
     private function provide(array $answers): void {
         $provider = new class ($answers) extends prompting_provider {
             /**
              * Service with its answers.
              *
-             * @param string[] $answers
+             * @param array $answers
              */
             public function __construct(
-                /** @var string[] */
+                /** @var array */
                 private array $answers
             ) {
             }
@@ -74,7 +74,8 @@ final class enrichment_test extends testcase {
 
             #[\Override]
             protected function complete(string $task, string $material): string {
-                return array_shift($this->answers) ?? '';
+                $answer = array_shift($this->answers) ?? '';
+                return $answer instanceof \Throwable ? throw $answer : $answer;
             }
         };
         \core\di::set(factory::class, new class ($provider) extends factory {
@@ -183,5 +184,24 @@ final class enrichment_test extends testcase {
         $this->assertFalse((new factory())->get($activity->context->id, 2)->is_enabled());
         $this->expectException(\moodle_exception::class);
         $this->ask($activity, enrichment::SUMMARY);
+    }
+
+    /**
+     * An error in the code, or a right that is gone, ends the text. Else the page would wait for it for ever.
+     */
+    public function test_unexpected_error(): void {
+        $activity = $this->activity();
+        $this->provide([new \TypeError('Bad type in /var/www/provider.php')]);
+        $row = $this->ask($activity, enrichment::SUMMARY);
+        $this->assertSame([enrichment::FAILED, get_string('error_aianswer', 'mod_opencastvideo')], [$row->status, $row->error]);
+        $this->provide(['A summary']);
+        $event = library::get_event(fake_opencast::LECTURE);
+        enrichment::request($activity, $event, enrichment::SUMMARY, 'en', $this->login('teacher'));
+        role_unassign_all(['userid' => $this->people['teacher']->id]);
+        ob_start();
+        $this->runAdhocTasks('\mod_opencastvideo\task\write_enrichment');
+        ob_end_clean();
+        $row = array_values(enrichment::get($activity->id, $event->oceventid, false))[0];
+        $this->assertSame([enrichment::FAILED, ''], [$row->status, (string) $row->content]);
     }
 }

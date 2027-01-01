@@ -22,11 +22,11 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
-import {exception as showException, deleteCancelPromise} from 'core/notification';
+import {deleteCancelPromise} from 'core/notification';
 import Uploader from 'mod_opencastvideo/uploader';
-import {call} from 'mod_opencastvideo/repository';
-import {clock, copy, fill, icon, make, seconds, texts} from 'mod_opencastvideo/util';
+import {acceptPolicy, call} from 'mod_opencastvideo/repository';
+import {report} from 'mod_opencastvideo/fault';
+import {clock, copy, fill, icon, make, readingTime, seconds, texts} from 'mod_opencastvideo/util';
 
 const KEYS = [
     'chapter_time', 'chapter_title', 'chapter_remove', 'chapter_unsaved', 'chapter_saved', 'chapter_none', 'chapter_nosuggestion',
@@ -47,6 +47,42 @@ class Studio {
      */
     constructor(root, config, strings) {
         Object.assign(this, {root, config, strings});
+        // Parts with something that is typed but not saved. The page must not go away then without a question.
+        this.unsaved = new Set();
+        window.addEventListener('beforeunload', (event) => {
+            if (this.isUnsaved()) {
+                event.preventDefault();
+            }
+        });
+    }
+
+    /**
+     * Whether something on the page is not saved.
+     *
+     * @returns {boolean}
+     */
+    isUnsaved() {
+        return [...this.unsaved].some((element) => this.root.contains(element));
+    }
+
+    /**
+     * Shows a part of the page after a reload.
+     *
+     * @param {string} name
+     */
+    reload(name) {
+        window.location.hash = name;
+        window.location.reload();
+    }
+
+    /**
+     * Tells that something did not work.
+     *
+     * @param {Error} error
+     * @param {boolean} written Whether somebody has typed what was sent
+     */
+    fail(error, written = false) {
+        report(error, (text) => this.toast(text), written);
     }
 
     /**
@@ -64,18 +100,46 @@ class Studio {
      *
      * @param {string} name
      * @param {Function} handler
+     * @param {boolean} written Whether the button sends what somebody has typed
      */
-    on(name, handler) {
+    on(name, handler, written = false) {
         this.root.querySelectorAll(`[data-action="${name}"]`).forEach((button) => button.addEventListener('click', async() => {
             button.disabled = true;
             try {
                 await handler(button);
             } catch (error) {
-                showException(error);
+                this.fail(error, written);
             } finally {
                 button.disabled = false;
             }
         }));
+    }
+
+    /**
+     * Sends a form once, also when somebody presses Enter twice.
+     *
+     * @param {HTMLFormElement} form
+     * @param {Function} handler
+     */
+    onSubmit(form, handler) {
+        let busy = false;
+        form.addEventListener('submit', async(event) => {
+            event.preventDefault();
+            if (busy) {
+                return;
+            }
+            busy = true;
+            const button = form.querySelector('[type="submit"]');
+            button.disabled = true;
+            try {
+                await handler(form.elements);
+            } catch (error) {
+                this.fail(error, true);
+            } finally {
+                busy = false;
+                button.disabled = false;
+            }
+        });
     }
 
     /**
@@ -99,7 +163,7 @@ class Studio {
         toast.textContent = text;
         toast.classList.add('ocv-shown');
         window.clearTimeout(this.timer);
-        this.timer = window.setTimeout(() => toast.classList.remove('ocv-shown'), 3500);
+        this.timer = window.setTimeout(() => toast.classList.remove('ocv-shown'), readingTime(text));
     }
 
     /**
@@ -161,6 +225,7 @@ const setUpChapters = (studio) => {
     const save = studio.root.querySelector('[data-action="savechapters"]');
     const changed = () => {
         save.disabled = false;
+        studio.unsaved.add(list);
         state.textContent = strings.chapter_unsaved;
     };
     const row = (chapter) => {
@@ -216,16 +281,17 @@ const setUpChapters = (studio) => {
                 const [time, title] = one.querySelectorAll('input');
                 return {seconds: seconds(time.value) || 0, title: title.value.trim()};
             }).filter((chapter) => chapter.title);
-            show(await studio.call('save_chapters', {chapters}));
+            const saved = await studio.call('save_chapters', {chapters});
+            if (!save.disabled) {
+                // Somebody has typed on while this was sent. The new list must not replace that.
+                return;
+            }
+            show(saved);
+            studio.unsaved.delete(list);
             state.textContent = strings.chapter_saved;
         } catch (error) {
             save.disabled = false;
-            showException(error);
-        }
-    });
-    window.addEventListener('beforeunload', (event) => {
-        if (!save.disabled) {
-            event.preventDefault();
+            studio.fail(error, true);
         }
     });
 };
@@ -269,11 +335,11 @@ const buildPollForm = (studio, poll) => {
         chip.addEventListener('click', () => {
             question.value = strings[`poll_preset${number}`];
             fillIn(strings[`poll_preset${number}_options`].split('|').map((text) => text.trim()));
+            studio.unsaved.add(form);
         });
         return chip;
     });
     const cancel = make('button', {type: 'button', 'class': 'btn btn-link btn-sm', text: strings.cancel});
-    cancel.addEventListener('click', () => window.location.reload());
     const save = make('button', {type: 'submit', 'class': 'btn btn-primary btn-sm', text: strings.poll_save});
     const form = make('form', {'class': 'ocv-pollform'}, [
         poll.id ? make('small', {'class': 'ocv-info', text: strings.poll_votesgone})
@@ -282,22 +348,20 @@ const buildPollForm = (studio, poll) => {
         options,
         make('div', {'class': 'ocv-actions'}, [save, more, cancel]),
     ]);
-    form.addEventListener('submit', async(event) => {
-        event.preventDefault();
-        save.disabled = true;
-        try {
-            await studio.call('save_poll', {
-                id: poll.id,
-                seconds: seconds(time.value) || 0,
-                content: question.value,
-                options: [...options.children].map((field) => field.value).filter((text) => text.trim() !== ''),
-            });
-            window.location.hash = 'polls';
-            window.location.reload();
-        } catch (error) {
-            save.disabled = false;
-            showException(error);
-        }
+    form.addEventListener('input', () => studio.unsaved.add(form));
+    cancel.addEventListener('click', () => {
+        studio.unsaved.delete(form);
+        studio.reload('polls');
+    });
+    studio.onSubmit(form, async() => {
+        await studio.call('save_poll', {
+            id: poll.id,
+            seconds: seconds(time.value) || 0,
+            content: question.value,
+            options: [...options.children].map((field) => field.value).filter((text) => text.trim() !== ''),
+        });
+        studio.unsaved.delete(form);
+        studio.reload('polls');
     });
     return make('li', {}, [form]);
 };
@@ -337,7 +401,7 @@ const setUpPolls = (studio) => {
                 await studio.call(
                     'delete_poll',
                     {eventid: undefined, id: poll.id}
-                ).then(() => element.remove()).catch(showException);
+                ).then(() => element.remove()).catch((error) => studio.fail(error));
             }
         });
         return element;
@@ -365,10 +429,9 @@ const setUpShare = (studio) => {
         return studio.copy(url.href);
     });
     studio.on('copyembed', (button) => studio.copy(button.dataset.code));
-    studio.region('guestform')?.addEventListener('submit', async(event) => {
-        event.preventDefault();
-        const {label, days} = event.target.elements;
-        try {
+    const guests = studio.region('guestform');
+    if (guests) {
+        studio.onSubmit(guests, async({label, days}) => {
             const {url} = await studio.call('create_guest_link', {label: label.value, days: Number(days.value) || 7});
             const button = make('button', {type: 'button', 'class': 'btn btn-primary btn-sm', text: strings.copylink});
             button.addEventListener('click', () => studio.copy(url));
@@ -380,10 +443,8 @@ const setUpShare = (studio) => {
             );
             place.hidden = false;
             label.value = '';
-        } catch (error) {
-            showException(error);
-        }
-    });
+        });
+    }
     studio.on('revoke', async(button) => {
         if (await studio.sure(strings.guest_revoke, strings.guest_revokeconfirm)) {
             await call('revoke_guest_link', {cmid: config.cmid, id: Number(button.dataset.id)});
@@ -399,33 +460,30 @@ const setUpShare = (studio) => {
  */
 const setUpTexts = (studio) => {
     const {strings, config, root} = studio;
-    const reload = () => {
-        window.location.hash = 'texts';
-        window.location.reload();
-    };
+    const reload = () => studio.reload('texts');
     studio.on('policy', async() => {
-        await Promise.resolve(Ajax.call([{methodname: 'core_ai_set_policy_status', args: {contextid: window.M.cfg.contextid}}])[0]);
+        await acceptPolicy(window.M.cfg.contextid);
         reload();
     });
-    studio.region('aiform')?.addEventListener('submit', async(event) => {
-        event.preventDefault();
-        const {type, lang} = event.target.elements;
-        try {
+    const wish = studio.region('aiform');
+    if (wish) {
+        studio.onSubmit(wish, async({type, lang}) => {
             await studio.call('request_text', {type: type.value, lang: lang.value});
             reload();
-        } catch (error) {
-            showException(error);
-        }
+        });
+    }
+    root.querySelectorAll('[data-text] textarea').forEach((field) => {
+        field.addEventListener('input', () => studio.unsaved.add(field));
     });
     const save = (published) => async(button) => {
         const box = button.closest('[data-text]');
-        await call('save_text', {
-            cmid: config.cmid, id: Number(box.dataset.text), content: box.querySelector('textarea').value, published,
-        });
+        const field = box.querySelector('textarea');
+        await call('save_text', {cmid: config.cmid, id: Number(box.dataset.text), content: field.value, published});
+        studio.unsaved.delete(field);
         reload();
     };
-    studio.on('release', save(true));
-    studio.on('keep', save(false));
+    studio.on('release', save(true), true);
+    studio.on('keep', save(false), true);
     studio.on('deletetext', async(button) => {
         if (await studio.sure(strings.ai_delete, strings.ai_deleteconfirm)) {
             const box = button.closest('[data-text]');
@@ -436,7 +494,7 @@ const setUpTexts = (studio) => {
     if (root.querySelector('[data-waiting]')) {
         window.setTimeout(() => {
             // Nobody loses a text that is being corrected.
-            if (!root.contains(document.activeElement) || document.activeElement.tagName !== 'TEXTAREA') {
+            if (!studio.isUnsaved()) {
                 reload();
             }
         }, 20000);
@@ -455,7 +513,7 @@ export const init = async(root) => {
         window.location.href = event.target.value;
     });
     if (studio.region('uploadform')) {
-        new Uploader(root, config).start();
+        new Uploader(root, config, () => studio.isUnsaved()).start();
     }
     if (studio.region('chapterrows')) {
         setUpChapters(studio);

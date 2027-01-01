@@ -61,6 +61,8 @@ final class sharing_test extends testcase {
         $secret = self::secret(tokens::create_guest($activity, $event, $teacher, 'Speaker', 99));
         $row = $DB->get_record('opencastvideo_tokens', []);
         $this->assertEquals(2000000 + 10 * DAYSECS, $row->timeexpires);
+        set_config('guestmaxdays', '', 'mod_opencastvideo');
+        $this->assertSame(30, tokens::max_days());
         $this->assertStringNotContainsString($secret, json_encode($row));
         $this->assertSame($event->oceventid, tokens::open_guest($secret)['event']->oceventid);
         $this->assertNull(tokens::open_guest(str_repeat('0', 64)));
@@ -146,5 +148,49 @@ final class sharing_test extends testcase {
         $this->assertNotSame([], search::run($this->course, $this->login('teacher'), 'graphs'));
         $this->assertSame([], search::run($this->course, $anna, '%'));
         $this->assertCount(1, search::run($this->course, $anna, 'splits halves'));
+    }
+
+    /**
+     * A guest link is for one video. When the activity shows another one, the link does not follow.
+     */
+    public function test_guest_link_after_exchange(): void {
+        global $DB;
+        set_config('guestlinks', 1, 'mod_opencastvideo');
+        $activity = $this->activity();
+        $event = library::get_event(fake_opencast::LECTURE);
+        $secret = self::secret(tokens::create_guest($activity, $event, $this->login('teacher'), 'Speaker', 3));
+        $DB->set_field('opencastvideo', 'oceventid', fake_opencast::SECOND, ['id' => $activity->id]);
+        library::refresh_event(fake_opencast::SECOND);
+        $this->assertNull(tokens::open_guest($secret));
+        // The secret of a guest does not open the podcast, and the other way round.
+        set_config('podcasts', 1, 'mod_opencastvideo');
+        $this->assertNull(tokens::open_podcast($secret));
+        $podcast = self::secret(tokens::create_podcast((int) $this->course->id, $this->login('anna')));
+        $this->assertNull(tokens::open_guest($podcast));
+    }
+
+    /**
+     * An activity that opens later is neither found by the search nor part of the podcast.
+     */
+    public function test_restricted_activity(): void {
+        global $CFG;
+        $CFG->enableavailability = 1;
+        $rule = ['op' => '&', 'c' => [['type' => 'date', 'd' => '>=', 't' => time() + DAYSECS]], 'showc' => [true]];
+        $this->activity(['name' => 'Next week', 'availability' => json_encode($rule)]);
+        $anna = $this->login('anna');
+        $this->assertSame([], search::run($this->course, $anna, 'sorting'));
+        $this->assertSame([], (new podcast($this->course, $anna, 'a'))->items());
+        $this->assertNotSame([], search::run($this->course, $this->login('teacher'), 'sorting'));
+    }
+
+    /**
+     * Titles with special signs do not break the feed.
+     */
+    public function test_podcast_with_special_signs(): void {
+        $this->server->events[fake_opencast::LECTURE]['title'] = "p<0.05 & \x0Bmore ]]>";
+        $this->activity(['name' => 'Tests <b>& more</b>']);
+        $feed = simplexml_load_string((new podcast($this->course, $this->login('anna'), 'a'))->xml());
+        $this->assertNotFalse($feed);
+        $this->assertSame('p<0.05 & more ]]>', (string) $feed->channel->item->title);
     }
 }

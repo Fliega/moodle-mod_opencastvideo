@@ -22,7 +22,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {exception as showException} from 'core/notification';
 import {fill, make, texts} from 'mod_opencastvideo/util';
 
 const KEYS = ['poll_continue', 'poll_skip', 'poll_votes', 'poll_anonymous', 'poll_title'];
@@ -89,7 +88,7 @@ export const init = async(page) => {
                     place.querySelectorAll('button').forEach((one) => {
                         one.disabled = false;
                     });
-                    showException(error);
+                    page.fail(error);
                 }
             });
             return button;

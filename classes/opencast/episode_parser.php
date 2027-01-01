@@ -290,6 +290,8 @@ class episode_parser {
      * @return string
      */
     private static function text($value, int $length): string {
-        return \core_text::substr(trim(fix_utf8((string) $value)), 0, $length);
+        // Control characters are not allowed in XML, so one of them would break the podcast.
+        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', fix_utf8((string) $value));
+        return \core_text::substr(trim($text), 0, $length);
     }
 }

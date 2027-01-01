@@ -41,6 +41,8 @@ class Notes {
         this.page = page;
         this.strings = strings;
         this.notes = [];
+        // Notes that are being changed, by id. Their fields stay when the list is built again.
+        this.changing = new Map();
         this.text = make('textarea', {
             'class': 'form-control', rows: 2, maxlength: 5000, placeholder: strings.note_placeholder,
             'aria-label': strings.note_new,
@@ -128,11 +130,12 @@ class Notes {
                 ...this.notes.filter((one) => one.id !== saved.id),
                 saved,
             ].sort((a, b) => a.seconds - b.seconds || a.id - b.id);
+            this.changing.delete(note.id);
             this.show(saved.id);
             this.page.toast(message);
             return true;
         } catch (error) {
-            this.page.fail(error);
+            this.page.fail(error, !note.slide);
             return false;
         }
     }
@@ -180,7 +183,7 @@ class Notes {
         const remove = make('button', {
             type: 'button', 'class': 'ocv-small', 'aria-label': strings.note_delete, title: strings.note_delete,
         }, [icon('trash')]);
-        const text = make('p', {text: note.content, hidden: !note.content});
+        const text = this.changing.get(note.id) || make('p', {text: note.content, hidden: !note.content});
         const element = make('article', {'class': 'ocv-item', 'data-note': note.id}, [
             make('div', {'class': 'ocv-itemhead'}, [time, make('span', {'class': 'ocv-itemtools'}, [edit, remove])]),
             // The size keeps the space free until the picture is there. The browser takes the real proportions then.
@@ -189,7 +192,7 @@ class Notes {
             }) : null,
             text,
         ]);
-        edit.addEventListener('click', () => this.edit(note, text));
+        edit.addEventListener('click', () => this.edit(note, element.lastElementChild));
         remove.addEventListener('click', async() => {
             try {
                 await deleteCancelPromise(strings.note_delete, strings.note_deleteconfirm);
@@ -215,20 +218,29 @@ class Notes {
      */
     edit(note, text) {
         const {strings} = this;
+        if (this.changing.has(note.id)) {
+            this.changing.get(note.id).querySelector('textarea').focus();
+            return;
+        }
         const field = make('textarea', {'class': 'form-control', rows: 3, maxlength: 5000, 'aria-label': strings.note_edit});
         field.value = note.content;
         const cancel = make('button', {type: 'button', 'class': 'btn btn-link btn-sm', text: strings.cancel});
+        const save = make('button', {type: 'submit', 'class': 'btn btn-primary btn-sm', text: strings.note_save});
         const form = make('form', {'class': 'ocv-form'}, [
             field,
-            make('div', {'class': 'ocv-formrow'}, [
-                cancel, make('button', {type: 'submit', 'class': 'btn btn-primary btn-sm', text: strings.note_save}),
-            ]),
+            make('div', {'class': 'ocv-formrow'}, [cancel, save]),
         ]);
-        cancel.addEventListener('click', () => this.show());
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            this.save({id: note.id, seconds: note.seconds, content: field.value, slide: false}, strings.note_saved);
+        cancel.addEventListener('click', () => {
+            this.changing.delete(note.id);
+            this.show();
         });
+        form.addEventListener('submit', async(event) => {
+            event.preventDefault();
+            save.disabled = true;
+            await this.save({id: note.id, seconds: note.seconds, content: field.value, slide: false}, strings.note_saved);
+            save.disabled = false;
+        });
+        this.changing.set(note.id, form);
         text.replaceWith(form);
         field.focus();
     }

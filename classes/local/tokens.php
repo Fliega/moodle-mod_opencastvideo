@@ -107,7 +107,7 @@ class tokens {
      * @return int
      */
     public static function max_days(): int {
-        return max(1, (int) (get_config('mod_opencastvideo', 'guestmaxdays') ?: 90));
+        return max(1, (int) (get_config('mod_opencastvideo', 'guestmaxdays') ?: 30));
     }
 
     /**

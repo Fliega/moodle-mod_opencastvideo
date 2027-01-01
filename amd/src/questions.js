@@ -42,6 +42,8 @@ class Questions {
         this.page = page;
         this.strings = strings;
         this.filter = 'all';
+        // Open replies by the id of the question. They stay when the list is built again.
+        this.replies = new Map();
         this.text = make('textarea', {
             'class': 'form-control', rows: 2, maxlength: 3000, placeholder: strings.question_placeholder,
             'aria-label': strings.question_new,
@@ -81,7 +83,7 @@ class Questions {
                 return;
             }
             ask.disabled = true;
-            if (await this.send('ask_question', {seconds: this.moment || 0, content})) {
+            if (await this.send('ask_question', {seconds: this.moment || 0, content}, true)) {
                 this.text.value = '';
                 page.toast(strings.question_sent);
             }
@@ -94,17 +96,37 @@ class Questions {
      *
      * @param {string} name
      * @param {object} args
+     * @param {boolean} written Whether somebody has typed what is sent
      * @returns {Promise<boolean>}
      */
-    async send(name, args = {}) {
+    async send(name, args = {}, written = false) {
         try {
             this.page.data.questions = await this.page.call(name, args);
+            if (name === 'reply_question') {
+                this.replies.delete(args.id);
+            }
             this.show();
             return true;
         } catch (error) {
-            this.page.fail(error);
+            this.page.fail(error, written);
             return false;
         }
+    }
+
+    /**
+     * Sends what a button stands for. A second click would take the first one back.
+     *
+     * @param {HTMLElement} button
+     * @param {string} name
+     * @param {object} args
+     */
+    async press(button, name, args) {
+        if (button.disabled) {
+            return;
+        }
+        button.disabled = true;
+        await this.send(name, args);
+        button.disabled = false;
     }
 
     /**
@@ -120,11 +142,16 @@ class Questions {
         const shown = data.questions.filter((question) => (
             this.filter === 'all' || (this.filter === 'open' ? !question.resolved : question.own)
         ));
+        // Moving a field takes the focus away.
+        const active = document.activeElement;
         this.list.replaceChildren(...(shown.length ? shown.map((question) => this.build(question)) : [
             make('div', {'class': 'ocv-nothing'}, [
                 make('p', {text: data.questions.length ? this.strings.question_nomatch : this.strings.question_none}),
             ]),
         ]));
+        if (active && this.list.contains(active)) {
+            active.focus();
+        }
         root.dispatchEvent(new CustomEvent('ocv-marks'));
     }
 
@@ -175,13 +202,15 @@ class Questions {
             disabled: question.own || !page.config.participate,
             title: strings.question_support, 'aria-label': `${strings.question_support} (${question.votes})`,
         }, [icon('thumbs-up'), make('span', {text: ` ${question.votes}`})]);
-        support.addEventListener('click', () => this.send('support_question', {id: question.id}));
+        support.addEventListener('click', () => this.press(support, 'support_question', {id: question.id}));
         const reply = make('button', {type: 'button', 'class': 'ocv-chip', text: strings.question_reply});
         const resolve = make('button', {
             type: 'button', 'class': 'ocv-chip', text: question.resolved ? strings.question_reopen : strings.question_resolve,
         });
-        resolve.addEventListener('click', () => this.send('resolve_question', {id: question.id, resolved: !question.resolved}));
-        const place = make('div');
+        resolve.addEventListener('click', () => (
+            this.press(resolve, 'resolve_question', {id: question.id, resolved: !question.resolved})
+        ));
+        const place = make('div', {}, [this.replies.get(question.id)]);
         reply.addEventListener('click', () => this.openReply(question, place));
         return make('article', {'class': `ocv-item${question.resolved ? ' ocv-resolved' : ''}`, id: `question-${question.id}`}, [
             ...this.author(question, false),
@@ -209,6 +238,10 @@ class Questions {
      */
     openReply(question, place) {
         const {strings} = this;
+        if (this.replies.has(question.id)) {
+            this.replies.get(question.id).querySelector('textarea').focus();
+            return;
+        }
         const field = make('textarea', {
             'class': 'form-control', rows: 2, maxlength: 3000, placeholder: strings.reply_placeholder,
             'aria-label': strings.reply_placeholder,
@@ -219,10 +252,11 @@ class Questions {
             event.preventDefault();
             if (field.value.trim() !== '') {
                 send.disabled = true;
-                await this.send('reply_question', {id: question.id, content: field.value});
+                await this.send('reply_question', {id: question.id, content: field.value}, true);
                 send.disabled = false;
             }
         });
+        this.replies.set(question.id, form);
         place.replaceChildren(form);
         field.focus();
     }

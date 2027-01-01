@@ -54,8 +54,8 @@ class uploads {
     public const MAX_CLIPS = 20;
     /** Most uploads of one person that have not arrived completely. */
     private const MAX_OPEN = 5;
-    /** Attempts to send a recording to Opencast. */
-    private const MAX_ATTEMPTS = 5;
+    /** Attempts to send a recording to Opencast. Moodle waits twice as long after each, so this lasts for two hours. */
+    private const MAX_ATTEMPTS = 8;
 
     /**
      * Largest recording, in bytes.
@@ -376,18 +376,20 @@ class uploads {
         self::change($upload, ['attempts' => $upload->attempts + 1]);
         try {
             $eventid = self::ingest($upload);
-        } catch (api_exception $e) {
-            if ($e->is_temporary() && $upload->attempts < self::MAX_ATTEMPTS) {
+        } catch (\Throwable $e) {
+            if ((!$e instanceof api_exception || $e->is_temporary()) && $upload->attempts < self::MAX_ATTEMPTS) {
                 throw $e;
             }
-            mtrace($e->getMessage() . ' ' . $e->debuginfo);
-            self::fail($upload, $e->getMessage());
+            mtrace($e->getMessage() . ' ' . ($e->debuginfo ?? ''));
+            // The text of an error in the code is nothing for the person who waits for the video.
+            $reason = $e instanceof \moodle_exception ? $e->getMessage() : get_string('error_storage', 'mod_opencastvideo');
+            self::fail($upload, $reason);
             return;
         }
         self::change($upload, ['status' => self::PROCESSING, 'oceventid' => $eventid, 'error' => null]);
+        self::delete_files($id);
         library::expect($eventid, (string) $upload->ocseriesid, $upload->title, (string) $upload->presenter);
         self::attach($upload, false);
-        self::delete_files($id);
     }
 
     /**
@@ -397,8 +399,14 @@ class uploads {
      * @return bool
      */
     private static function is_allowed(\stdClass $upload): bool {
-        $activity = activity::from_id((int) $upload->opencastvideoid);
         $userid = (int) $upload->userid;
+        if (!$upload->opencastvideoid) {
+            // The activity was deleted. The recording belongs to the course, so its way goes on.
+            $context = \core\context\course::instance($upload->course, IGNORE_MISSING);
+            return $context && has_capability('mod/opencastvideo:upload', $context, $userid)
+                && can_access_course(get_course($upload->course), $userid, '', true);
+        }
+        $activity = activity::from_id((int) $upload->opencastvideoid);
         return $activity && $activity->is_open_to($userid) && $activity->can('manage', $userid)
             && has_capability('mod/opencastvideo:upload', \core\context\course::instance($activity->courseid), $userid);
     }
@@ -429,6 +437,9 @@ class uploads {
      */
     private static function ingest(\stdClass $upload): string {
         $client = \core\di::get(api_client::class);
+        if ($upload->oceventid && self::has_arrived($client, $upload->oceventid)) {
+            return $upload->oceventid;
+        }
         if (!$upload->ocseriesid) {
             self::change($upload, ['ocseriesid' => self::new_series($client, $upload)]);
         }
@@ -451,8 +462,29 @@ class uploads {
             }
         }
         $workflow = $options ? trim((string) get_config('mod_opencastvideo', 'joinworkflow')) : $upload->workflow;
+        // The answer to this request can be lost. Then the next attempt asks for this id before it sends everything again.
+        self::change($upload, ['oceventid' => $found[1]]);
         $client->ingest_start($package, $workflow, $options + ['straightToPublishing' => 'true']);
         return $found[1];
+    }
+
+    /**
+     * Whether Opencast knows a recording from an earlier attempt.
+     *
+     * @param api_client $client
+     * @param string $eventid
+     * @return bool
+     */
+    private static function has_arrived(api_client $client, string $eventid): bool {
+        try {
+            $client->get_event($eventid);
+            return true;
+        } catch (api_exception $e) {
+            if ($e->status !== 404) {
+                throw $e;
+            }
+            return false;
+        }
     }
 
     /**
@@ -561,6 +593,9 @@ class uploads {
                 self::tell($upload, 'uploadready');
             } else if ($event && in_array($event->status, [library::FAILED, library::MISSING], true)) {
                 self::fail($upload, get_string('error_processing', 'mod_opencastvideo'));
+            } else {
+                // The others come first the next time.
+                self::change($upload, []);
             }
         }
     }
@@ -623,6 +658,27 @@ class uploads {
         );
         foreach ($old as $upload) {
             self::delete($upload);
+        }
+        self::end_forgotten($now - DAYSECS);
+    }
+
+    /**
+     * Gives up the uploads whose background task is gone. They could not be removed, and would count for the limit for ever.
+     *
+     * @param int $before Time of the last change
+     */
+    private static function end_forgotten(int $before): void {
+        global $DB;
+        $where = ['queued' => self::QUEUED, 'before' => $before];
+        $queued = $DB->get_records_select('opencastvideo_uploads', 'status = :queued AND timemodified < :before', $where);
+        if (!$queued) {
+            return;
+        }
+        foreach (\core\task\manager::get_adhoc_tasks('\mod_opencastvideo\task\send_upload') as $task) {
+            unset($queued[$task->get_custom_data()->id ?? 0]);
+        }
+        foreach ($queued as $upload) {
+            self::fail($upload, get_string('error_storage', 'mod_opencastvideo'));
         }
     }
 }
