@@ -72,22 +72,23 @@ drafts, and learners see them only after a teacher has released them.
 ## Quality
 
 <details>
-<summary>82 unit tests, and a course with 302 learners on a real Opencast 19. Not tried with other versions of Opencast, iPhones or hundreds of people at once.</summary>
+<summary>116 unit tests, and a course with 302 learners on a real Opencast 19. Not tried with other versions of Opencast, iPhones or hundreds of people at once.</summary>
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1; the rows marked * were measured with 1.0.0) |
 |---|---|
-| Unit tests | 82 tests with 532 checks, Moodle 4.5 and 5.3, each on PostgreSQL, MariaDB and MySQL 8.4 |
-| Browser tests | 13 scenarios with 206 steps, Moodle 4.5 and 5.3, each in Chrome and Firefox, with accessibility checks |
-| Real server | playing, upload, joining of clips, captions, slides and signed addresses with Opencast 19 |
-| Realistic course | 302 learners, a recording of 30 minutes, 60 questions, about 1,600 votes; pages in 0.10 to 0.19 seconds of server time |
-| Same moment | 30 learners sent their progress, all saved after 0.53 seconds |
-| Backup | restored in 3.7 seconds with 302 learners; without user data nothing personal in the copy |
-| Access | teacher, tutor, learners of two groups and outsiders on all pages |
-| Outages | Opencast refusing, silent or answering 503; network lost while watching, writing and uploading; session ended |
-| Appearance | 390 to 1920 pixels wide, light and dark, right-to-left |
-| AI texts | one local model (qwen2.5:7b through Ollama) |
+| Unit tests | 116 tests with 739 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 16 scenarios with 267 steps in Chrome on Moodle 4.5 and 5.3, with accessibility checks; in Firefox with version 1.0.0 |
+| JavaScript | 80 tests of the scripts of the page with Node, among them slow, silent and refusing servers |
+| Real server * | playing, upload, joining of clips, captions, slides and signed addresses with Opencast 19 |
+| Realistic course * | 302 learners, a recording of 30 minutes, 60 questions, about 1,600 votes; pages in 0.10 to 0.19 seconds of server time |
+| Same moment * | 30 learners sent their progress, all saved after 0.53 seconds |
+| Backup * | restored in 3.7 seconds with 302 learners; without user data nothing personal in the copy |
+| Access * | teacher, tutor, learners of two groups and outsiders on all pages |
+| Outages * | Opencast refusing, silent or answering 503; network lost while watching, writing and uploading; session ended |
+| Appearance * | 390 to 1920 pixels wide, light and dark, right-to-left |
+| AI texts * | one local model (qwen2.5:7b through Ollama) |
 
 Also not tested: iPads, screen readers with real users, podcast apps with a public address. The [test plan](docs/TEST_PLAN.md)
 describes how to repeat the tests.

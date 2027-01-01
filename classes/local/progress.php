@@ -29,8 +29,10 @@ namespace mod_opencastvideo\local;
 class progress {
     /** Fastest speed of the player. */
     public const MAX_SPEED = 2;
-    /** Pieces that are accepted in addition, for a first report and for uneven timers. */
+    /** Pieces that are accepted in addition, for uneven timers. */
     private const ALLOWANCE = 3;
+    /** Pieces of the first report. The player sends it after 20 seconds, which are four pieces at double speed. */
+    private const FIRST = 4;
 
     /**
      * Progress of a person.
@@ -77,7 +79,7 @@ class progress {
             ];
             $segments = new segments((string) $row->segments, $duration);
             $before = (int) $row->percentwatched;
-            $segments->add($this->plausible($pieces, $row->timemodified ? $now - (int) $row->timemodified : 0));
+            $segments->add($this->plausible($pieces, $row, $segments, $now));
             $row->segments = (string) $segments;
             // A video that was cut again must not take away what somebody has reached.
             $row->percentwatched = max($before, $segments->percent());
@@ -98,15 +100,24 @@ class progress {
     }
 
     /**
-     * Pieces that fit into the time since the last report.
+     * Pieces that fit into the time since the last report, and new ones only as many as fit into the time since the first. Else
+     * many reports in a row would add up to a video that nobody has watched.
      *
-     * @param int[] $pieces
-     * @param int $elapsed Seconds
+     * @param array $pieces
+     * @param \stdClass $row
+     * @param segments $segments
+     * @param int $now
      * @return int[]
      */
-    private function plausible(array $pieces, int $elapsed): array {
-        $most = (int) ceil(min($elapsed, HOURSECS) * self::MAX_SPEED / segments::LENGTH) + self::ALLOWANCE;
-        return array_slice(array_values(array_unique(array_map('intval', $pieces))), 0, $most);
+    private function plausible(array $pieces, \stdClass $row, segments $segments, int $now): array {
+        $fits = static fn(int $seconds): int => (int) ceil(max(0, $seconds) * self::MAX_SPEED / segments::LENGTH);
+        $most = $row->timemodified ? $fits(min($now - (int) $row->timemodified, HOURSECS)) + self::ALLOWANCE : self::FIRST;
+        $pieces = array_slice(array_values(array_unique(array_map('intval', $pieces))), 0, $most);
+        $counts = $segments->counts();
+        $room = $fits($now - (int) $row->timecreated) + self::FIRST - count(array_filter($counts));
+        return array_filter($pieces, static function (int $piece) use ($counts, &$room): bool {
+            return !empty($counts[$piece]) || $room-- > 0;
+        });
     }
 
     /**

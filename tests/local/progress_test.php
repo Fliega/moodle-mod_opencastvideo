@@ -62,7 +62,7 @@ final class progress_test extends testcase {
         $event = library::get_event(fake_opencast::LECTURE);
         $clock = $this->mock_clock_with_incrementing(2000000);
         $progress = new progress($activity, $this->login('anna'));
-        $this->assertSame(50, $progress->report($event, 12, [0, 1, 2, 3, 4, 5]));
+        $this->assertSame(66, $progress->report($event, 12, [0, 1, 2, 3, 4, 5]));
         $clock->bump(20);
         $this->assertSame(100, $progress->report($event, 99999, [3, 4, 5]));
         $row = $progress->row($event->oceventid);
@@ -121,5 +121,69 @@ final class progress_test extends testcase {
         // A tutor without a group sees nobody, not everybody.
         groups_remove_member($group, $this->people['tutor']);
         $this->assertSame(0, (new analytics($activity, $this->login('tutor')))->count_learners());
+    }
+
+    /**
+     * At double speed the first report has four pieces, and all of them count.
+     */
+    public function test_double_speed(): void {
+        $progress = new progress($this->activity(), $this->login('anna'));
+        $clock = $this->mock_clock_with_frozen(2000000);
+        $event = library::get_event(fake_opencast::LECTURE);
+        $this->assertSame(66, $progress->report($event, 40, [0, 1, 2, 3]));
+        $clock->bump(10);
+        $this->assertSame(100, $progress->report($event, 60, [4, 5]));
+    }
+
+    /**
+     * Many reports in a row, from several tabs or a script, do not add up to a video that nobody has watched.
+     */
+    public function test_reports_in_a_row(): void {
+        $progress = new progress($this->activity(), $this->login('anna'));
+        $clock = $this->mock_clock_with_frozen(2000000);
+        $event = library::get_event(fake_opencast::LECTURE);
+        $event->duration = 6000;
+        for ($i = 0; $i < 600; $i += 3) {
+            $progress->report($event, $i * 10, [$i, $i + 1, $i + 2]);
+        }
+        $this->assertSame(0, $progress->report($event, 0, []));
+        // Watched parts can be watched again at any time, and the rest follows with the time.
+        $clock->bump(20);
+        $progress->report($event, 60, [0, 5, 6]);
+        $counts = (new segments($progress->row($event->oceventid)->segments, 6000))->counts();
+        $this->assertSame([2, 1, 1, 1, 0, 1, 1, 0], array_slice($counts, 0, 8));
+    }
+
+    /**
+     * Pieces that are not in the video, and videos of unknown or absurd length.
+     */
+    public function test_strange_lengths(): void {
+        global $DB;
+        $activity = $this->activity();
+        $progress = new progress($activity, $this->login('anna'));
+        $event = library::get_event(fake_opencast::LECTURE);
+        $event->duration = 0;
+        $this->assertSame(0, $progress->report($event, 500, [0, -1, 99999999]));
+        $this->assertSame(0, (int) $progress->row($event->oceventid)->lastposition);
+        $DB->set_field('opencastvideo_events', 'duration', 0, ['oceventid' => $event->oceventid]);
+        $this->assertSame(0, $progress->percent());
+        $event->duration = 40 * HOURSECS;
+        $this->assertSame(0, $progress->report($event, 39 * HOURSECS, [13999]));
+        $row = $progress->row($event->oceventid);
+        $this->assertSame(39 * HOURSECS, (int) $row->lastposition);
+        $this->assertSame(segments::MAX_DURATION / segments::LENGTH, strlen($row->segments));
+    }
+
+    /**
+     * Progress is saved while Opencast is down.
+     */
+    public function test_without_opencast(): void {
+        $activity = $this->activity();
+        $anna = $this->login('anna');
+        $this->server->status = 503;
+        $_POST['sesskey'] = sesskey();
+        $answer = \mod_opencastvideo\external\player::save_progress((int) $activity->cm->id, fake_opencast::LECTURE, 30, [0, 1, 2]);
+        $this->assertSame(50, (int) $answer['overall']);
+        $this->assertSame(50, (int) (new progress($activity, $anna))->row(fake_opencast::LECTURE)->percentwatched);
     }
 }

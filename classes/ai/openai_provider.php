@@ -79,6 +79,9 @@ class openai_provider extends prompting_provider {
             'stream' => false,
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         $answer = $curl->post($this->address(), $body, [
+            // Moodle does not check certificates by itself, and this request carries the key of the service.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
             'CURLOPT_CONNECTTIMEOUT' => 10,
             'CURLOPT_TIMEOUT' => self::TIMEOUT,
             'CURLOPT_FOLLOWLOCATION' => false,

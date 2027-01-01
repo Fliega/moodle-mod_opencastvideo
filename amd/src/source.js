@@ -23,6 +23,7 @@
  */
 
 import {call} from 'mod_opencastvideo/repository';
+import {explain} from 'mod_opencastvideo/fault';
 import {make} from 'mod_opencastvideo/util';
 
 /**
@@ -38,7 +39,7 @@ export const transport = async(selector, query, success, failure) => {
     try {
         success(await call('find_sources', {courseid: Number(courseid), type, query}));
     } catch (error) {
-        failure(error);
+        failure(Object.assign(error, {message: await explain(error) || error.message}));
     }
 };
 

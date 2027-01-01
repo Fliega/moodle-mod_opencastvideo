@@ -66,6 +66,13 @@ php admin/tool/behat/cli/run.php --tags=@mod_opencastvideo
 php admin/tool/behat/cli/run.php --tags=@mod_opencastvideo --name="Chapters and a poll"
 ```
 
+The tests of the JavaScript need only Node 22.15 or newer, no Moodle and no other package. From the folder of the plugin, in a clone
+of the repository:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 A pass ends with `OK (... tests, ... assertions)` and with all scenarios passed; a run with skipped tests is not a pass. Static
 checks run with [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/), see `.github/workflows/ci.yml`.
 
@@ -115,7 +122,7 @@ About 15 minutes, on a site that is set up.
   activity is not completed. **(auto)**
 - [ ] **TP-13 Goal.** Watch *Lecture 11* until the ring shows 85 percent. The activity is completed and the grade is 100. Watch a
   part again: nothing goes down. **(auto)**
-- [ ] **TP-14 Double speed.** Play at 2x to the end. All parts count.
+- [ ] **TP-14 Double speed.** Play at 2x to the end. All parts count, also the first 40 seconds. **(auto)**
 - [ ] **TP-15 Listen only.** The picture goes off, the sound goes on, the transcript still follows. Switch back at the same place.
 - [ ] **TP-16 Skip pauses.** In *Lecture 11* there is a pause after "Pause here if you need a moment" that is shorter than
   15 seconds: it is not skipped. Take a recording with a longer gap in the captions: it is skipped, with a message.
@@ -213,17 +220,45 @@ About 15 minutes, on a site that is set up.
 
 - [ ] **TP-70 No network while watching.** Switch the network off for three minutes. The part in the buffer plays on, a message
   says that progress will be sent later, and it is sent after the connection is back.
-- [ ] **TP-71 Ended session.** Delete the session cookie while the video plays. The next action asks for a login. Nothing is lost
-  silently.
+- [ ] **TP-71 Ended session.** Delete the session cookie while the video plays. The video goes on, and a message says that
+  the progress cannot be saved without a login. No other page opens. **(auto)**
 - [ ] **TP-72 Opencast hangs.** Let the server accept connections without answering. The page opens after the time limit of the
   settings, with a message. Known videos open from what Moodle has stored. **(auto for errors)**
 - [ ] **TP-73 503 from Opencast.** As before, with an error status. No page shows a stack trace. **(auto)**
-- [ ] **TP-74 Typed text and an ended session.** Lena writes a note, logs out in another tab and saves. The text stays in the field,
-  and a message asks for a login. The same without a network and with a question.
-- [ ] **TP-75 Upload and an ended session.** Sarah logs out in another tab while a large file is sent. The upload stops with *You are
-  not logged in any more*, and the page stays open.
+- [ ] **TP-74 Typed text and an ended session.** Lena writes the note `p<0.05 & n>30`, logs out in another tab and saves. The
+  text stays in the field, and a message asks for a login. The same without a network, with a question and a reply. As Sarah:
+  chapters, a poll, a guest link and a corrected AI text. **(auto)**
+- [ ] **TP-75 Upload and an ended session.** Sarah logs out in another tab while a large file is sent. The upload stops with
+  *You are not logged in any more*, and the page stays open with the files in the form. **(auto)**
 - [ ] **TP-76 Wrong address of a guest link.** Change one character of a guest link. The page says that the link does not work, without
   a title of the video. **(auto)**
+- [ ] **TP-89 Progress that nobody has watched.** As Lena, call `mod_opencastvideo_save_progress` a few hundred times in a
+  row from the browser console, each time with other pieces of the 30-minute recording. The share stays near zero. **(auto)**
+- [ ] **TP-90 Video without a length.** Publish a recording whose length Opencast gives as 0. It plays, the share stays 0, no
+  page shows an error. **(auto)**
+- [ ] **TP-91 Certificate.** Give Opencast a certificate it has signed itself. The check of the connection fails and nothing
+  is uploaded. Make it known to PHP (`curl.cainfo`): the check is green. **(auto for the refusal)**
+- [ ] **TP-92 Opencast away for an hour.** Stop Opencast, upload, start it after an hour and let cron run. The recording
+  arrives once.
+- [ ] **TP-93 Answer lost at the end.** Let a proxy cut the answer of `/ingest/ingest`. Cron tries again; the recording is
+  there once. **(auto)**
+- [ ] **TP-94 Activity deleted while the recording waits.** Upload without cron, delete the activity, run cron. The recording
+  is in the series of the course. **(auto)**
+- [ ] **TP-95 Stop while waiting.** Switch the network off during an upload. *No connection. Trying again.* appears. *Stop*,
+  confirmed, ends it at once, and the files stay in the form. **(auto)**
+- [ ] **TP-96 Moodle does not answer.** Block `service.php` in the browser, then search in *Course videos*, mark a key
+  moment, change the language of the transcript and vote for a question. Each place says so in a sentence, no button stays
+  grey, no window opens. **(auto)**
+- [ ] **TP-97 Reply and vote.** Sarah types half a reply and gives another question a vote. Her text is still there. A double
+  click counts once. **(auto)**
+- [ ] **TP-98 Chapters while saving.** With a slow network, press *Save chapters* and go on typing. The text stays and can be
+  saved. **(auto)**
+- [ ] **TP-99 One video in two activities.** Write a note in each and delete one activity. Note, slide and transcript of the
+  other stay, also after the daily task. **(auto)**
+- [ ] **TP-100 Backup on another site.** Restore with learners where the video is unknown, and where Opencast is switched
+  off. Both end without an error; the teacher reads that the video is missing. **(auto)**
+- [ ] **TP-101 Exchanged video.** Make a guest link, then choose another video. The old link does not show the new one.
+  **(auto)**
 
 ### Look and use
 

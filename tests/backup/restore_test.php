@@ -149,4 +149,32 @@ final class restore_test extends testcase {
         $this->assertSame('', (string) $copy->record->oceventid);
         $this->assertSame(['chapters' => 0, 'interactions' => 0, 'notes' => 0, 'analytics' => 0], self::counts($copy));
     }
+
+    /**
+     * On another site the video numbers can mean nothing. The activity comes without an error and says that the video is missing.
+     */
+    public function test_unknown_video(): void {
+        global $DB;
+        $DB->delete_records('opencastvideo_events');
+        $this->server->events = [];
+        $copy = $this->copy(true, (int) get_admin()->id);
+        $this->assertSame(fake_opencast::LECTURE, $copy->record->oceventid);
+        $this->assertSame(library::MISSING, library::event_of($copy, '')->status);
+        $this->assertSame(['chapters' => 1, 'interactions' => 3, 'notes' => 1, 'analytics' => 1], self::counts($copy));
+        $this->assertSame([], \mod_opencastvideo\local\search::run(get_course($copy->courseid), (int) get_admin()->id, 'merge'));
+    }
+
+    /**
+     * A restore works while Opencast is down, and the video is learned later.
+     */
+    public function test_without_opencast(): void {
+        global $DB;
+        $DB->delete_records('opencastvideo_events');
+        $this->server->status = 503;
+        $copy = $this->copy(true, (int) get_admin()->id);
+        $this->assertNull(library::event_of($copy, ''));
+        $this->server->status = 0;
+        library::refresh_event($copy->record->oceventid);
+        $this->assertSame(library::READY, library::event_of($copy, '')->status);
+    }
 }

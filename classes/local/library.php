@@ -209,7 +209,7 @@ class library {
             // Opencast signs addresses for a short time only, so the query is not kept.
             'preview' => strtok($episode['preview'], '?') ?: null,
             // For podcast apps, which want to know this before they load the file.
-            'audiotype' => $audio['type'] ?? null,
+            'audiotype' => isset($audio['type']) ? \core_text::substr($audio['type'], 0, 50) : null,
             'audiosize' => $audio['size'] ?? 0,
             'timestart' => $episode['start'],
         ];

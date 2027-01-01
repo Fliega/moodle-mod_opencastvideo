@@ -293,4 +293,154 @@ final class uploads_test extends testcase {
             'title' => 'A', 'presenter' => '', 'seriesid' => '', 'workflow' => '', 'clips' => [self::clip('a.mp4')],
         ]);
     }
+
+    /**
+     * Upload with one small file that waits for the background task.
+     *
+     * @param activity $activity
+     * @return \stdClass
+     */
+    private function queued(activity $activity): \stdClass {
+        $upload = $this->start($activity, [self::clip('a.mp4', uploads::CAMERA, 1)]);
+        self::piece($upload, 0, 0, 'a');
+        uploads::finish($upload);
+        return $upload;
+    }
+
+    /**
+     * Present row of an upload.
+     *
+     * @param \stdClass $upload
+     * @return \stdClass
+     */
+    private static function now(\stdClass $upload): \stdClass {
+        global $DB;
+        return $DB->get_record('opencastvideo_uploads', ['id' => $upload->id], '*', MUST_EXIST);
+    }
+
+    /**
+     * If the answer of Opencast is lost after it has taken a recording, the next attempt does not send a second one.
+     */
+    public function test_lost_answer(): void {
+        $activity = $this->activity(['oceventid' => '']);
+        $upload = $this->queued($activity);
+        $this->server->lost = '/ingest/ingest/';
+        try {
+            uploads::send((int) $upload->id);
+            $this->fail('The task must be repeated');
+        } catch (\mod_opencastvideo\opencast\api_exception $e) {
+            $this->assertSame(504, $e->status);
+        }
+        $this->server->lost = '';
+        uploads::send((int) $upload->id);
+        $this->assertCount(1, $this->server->posts['/ingest/addTrack']);
+        $this->assertSame([uploads::PROCESSING, 'video-uploaded'], [self::now($upload)->status, self::now($upload)->oceventid]);
+        $this->assertSame('video-uploaded', activity::from_id($activity->id)->record->oceventid);
+    }
+
+    /**
+     * If Opencast does not know the recording of the first attempt, everything is sent again.
+     */
+    public function test_lost_request(): void {
+        $upload = $this->queued($this->activity(['oceventid' => '']));
+        $this->server->lost = '/ingest/ingest/';
+        try {
+            uploads::send((int) $upload->id);
+            $this->fail('The task must be repeated');
+        } catch (\mod_opencastvideo\opencast\api_exception) {
+            unset($this->server->events['video-uploaded']);
+        }
+        $this->server->lost = '';
+        uploads::send((int) $upload->id);
+        $this->assertCount(2, $this->server->posts['/ingest/addTrack']);
+        $this->assertSame(uploads::PROCESSING, self::now($upload)->status);
+        $this->assertCount(1, $this->server->posts['/api/series']);
+    }
+
+    /**
+     * An error in the code ends an upload too. Else it would wait for ever and count for the limit.
+     */
+    public function test_unexpected_error(): void {
+        global $CFG;
+        $upload = $this->queued($this->activity());
+        $sink = $this->redirectMessages();
+        $this->server->error = new \TypeError('Unsupported operand in /var/www/client.php');
+        $attempts = 0;
+        do {
+            try {
+                uploads::send((int) $upload->id);
+                $repeated = false;
+            } catch (\TypeError) {
+                $repeated = true;
+            }
+        } while ($repeated && ++$attempts < 20);
+        $this->expectOutputRegex('/Unsupported operand/');
+        $row = self::now($upload);
+        $this->assertSame([uploads::FAILED, 7], [$row->status, $attempts]);
+        $this->assertDirectoryDoesNotExist("$CFG->dataroot/mod_opencastvideo/$upload->id");
+        $texts = $row->error . json_encode($sink->get_messages());
+        foreach (['operand', '/var/www', 'opencast.example.com', 'secret'] as $detail) {
+            $this->assertStringNotContainsString($detail, $texts);
+        }
+        uploads::delete($row);
+    }
+
+    /**
+     * An upload whose task has got lost is given up. One that still has its task is left alone, however long it waits.
+     */
+    public function test_lost_task(): void {
+        global $DB;
+        $clock = $this->mock_clock_with_frozen(time());
+        $activity = $this->activity();
+        $lost = $this->queued($activity);
+        $DB->delete_records('task_adhoc', ['component' => 'mod_opencastvideo']);
+        $waiting = $this->queued($activity);
+        $sink = $this->redirectMessages();
+        uploads::clean_up();
+        $this->assertSame(uploads::QUEUED, self::now($lost)->status);
+        $clock->bump(2 * DAYSECS);
+        uploads::clean_up();
+        $this->assertSame([uploads::FAILED, uploads::QUEUED], [self::now($lost)->status, self::now($waiting)->status]);
+        $this->assertSame([$this->people['teacher']->id], array_column($sink->get_messages(), 'useridto'));
+    }
+
+    /**
+     * The recording belongs to the course: it reaches Opencast although the activity was deleted, unless the person has left.
+     */
+    public function test_deleted_activity(): void {
+        global $DB;
+        $activity = $this->activity(['oceventid' => '']);
+        $upload = $this->queued($activity);
+        $second = $this->queued($activity);
+        opencastvideo_delete_instance($activity->id);
+        $this->setUser(null);
+        uploads::send((int) $upload->id);
+        $this->assertSame(uploads::PROCESSING, self::now($upload)->status);
+        $this->assertArrayHasKey('video-uploaded', $this->server->events);
+        $DB->set_field('user_enrolments', 'status', ENROL_USER_SUSPENDED, ['userid' => $upload->userid]);
+        uploads::send((int) $second->id);
+        $this->assertSame(uploads::FAILED, self::now($second)->status);
+        $this->assertCount(1, $this->server->posts['/ingest/addTrack']);
+    }
+
+    /**
+     * Many recordings that Opencast does not finish do not keep Moodle from noticing the ones that are ready.
+     */
+    public function test_many_processing(): void {
+        global $DB;
+        $activity = $this->activity();
+        $upload = $this->start($activity, [self::clip('a.mp4')]);
+        $clock = $this->mock_clock_with_frozen(time() + HOURSECS);
+        $row = (array) $upload;
+        unset($row['id']);
+        $stuck = ['status' => uploads::PROCESSING, 'oceventid' => fake_opencast::PROCESSING] + $row;
+        $DB->insert_records('opencastvideo_uploads', array_fill(0, 100, $stuck));
+        $ready = ['id' => $upload->id, 'status' => uploads::PROCESSING, 'oceventid' => fake_opencast::SECOND];
+        $DB->update_record('opencastvideo_uploads', $ready + ['timemodified' => $clock->time()]);
+        $this->redirectMessages();
+        uploads::check_processing();
+        $clock->bump(MINSECS);
+        uploads::check_processing();
+        $this->assertSame(uploads::DONE, self::now($upload)->status);
+    }
 }

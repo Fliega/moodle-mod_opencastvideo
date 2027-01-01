@@ -22,9 +22,9 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {exception as showException, deleteCancelPromise} from 'core/notification';
-import Pending from 'core/pending';
+import {deleteCancelPromise} from 'core/notification';
 import {call} from 'mod_opencastvideo/repository';
+import {explain, report} from 'mod_opencastvideo/fault';
 import {clock, copy, fill, highlight, icon, make, texts} from 'mod_opencastvideo/util';
 
 const KEYS = [
@@ -76,9 +76,9 @@ const setUpSearch = (root, strings) => {
         content.hidden = wanted;
         hits.hidden = !wanted;
         if (!wanted) {
+            hits.classList.remove('ocv-busy');
             return;
         }
-        const pending = new Pending('mod_opencastvideo/search');
         hits.classList.add('ocv-busy');
         try {
             const list = await call('search', {courseid, query});
@@ -94,10 +94,14 @@ const setUpSearch = (root, strings) => {
                 );
             }
         } catch (error) {
-            showException(error);
+            if (number === latest) {
+                // Every letter is a search, so a dialogue for each would stop the typing.
+                hits.replaceChildren(make('p', {'class': 'ocv-info', role: 'alert', text: await explain(error) || error.message}));
+            }
         } finally {
-            hits.classList.remove('ocv-busy');
-            pending.resolve();
+            if (number === latest) {
+                hits.classList.remove('ocv-busy');
+            }
         }
     };
     field.addEventListener('input', () => {
@@ -120,6 +124,11 @@ const setUpSearch = (root, strings) => {
 const setUpPodcast = (root, strings) => {
     const button = root.querySelector('[data-action="podcast"]');
     const courseid = Number(root.dataset.courseid);
+    const place = root.querySelector('[data-region="podcastlink"]');
+    const fail = (error) => report(error, (text) => {
+        place.replaceChildren(make('p', {'class': 'ocv-info', role: 'alert', text}));
+        place.hidden = false;
+    });
     button?.addEventListener('click', async() => {
         button.disabled = true;
         try {
@@ -136,12 +145,11 @@ const setUpPodcast = (root, strings) => {
                     field.select();
                 }
             });
-            const place = root.querySelector('[data-region="podcastlink"]');
             place.replaceChildren(field, copyButton, make('small', {text: strings.podcast_once}));
             place.hidden = false;
             button.hidden = true;
         } catch (error) {
-            showException(error);
+            fail(error);
         } finally {
             button.disabled = false;
         }
@@ -156,7 +164,7 @@ const setUpPodcast = (root, strings) => {
             await call('delete_podcast', {courseid});
             window.location.reload();
         } catch (error) {
-            showException(error);
+            fail(error);
         }
     });
 };

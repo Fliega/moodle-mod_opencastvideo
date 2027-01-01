@@ -99,3 +99,22 @@ Feature: Learners watch lectures and work with them
     And I play the video
     And I click on "[data-tab='questions']" "css_element"
     And the page should meet accessibility standards
+
+  Scenario: What somebody has typed stays on the page when the login has ended
+    Given I am on the "Lecture 1" "opencastvideo activity" page logged in as anna
+    And I should see "Welcome to this short lecture about sorting."
+    And I click on "[data-tab='notes']" "css_element"
+    And I set the field "Write a note for this moment" to "Remember n<5 & m>2"
+    When the session of "anna" ends during the video
+    And I click on "Save" "button" in the "[data-pane='notes']" "css_element"
+    Then I should see "You are not logged in any more" in the "[data-region='toast']" "css_element"
+    And the field "Write a note for this moment" matches value "Remember n<5 & m>2"
+    And I click on "[data-tab='questions']" "css_element"
+    And I set the field "Ask about this moment" to "Is p<0.05 enough?"
+    And I click on "Ask" "button"
+    And the field "Ask about this moment" matches value "Is p<0.05 enough?"
+    And I am on the "Lecture 1" "opencastvideo activity" page logged in as anna
+    And I click on "[data-tab='notes']" "css_element"
+    And I set the field "Write a note for this moment" to "Remember n<5 & m>2"
+    And I click on "Save" "button" in the "[data-pane='notes']" "css_element"
+    And I should see "Remember n<5 & m>2" in the "[data-pane='notes'] .ocv-item" "css_element"

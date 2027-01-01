@@ -196,7 +196,7 @@ used.
 - A backup holds the settings, chapters, polls and released texts. Notes, questions, votes and progress are added with user data.
   The video stays in Opencast; uploads that are not finished and links for guests and podcasts are never part of a backup.
 - After a restore, the activity has its video only if the person who restores it may use that video.
-- Resetting a course can delete progress, notes, questions, votes and podcast addresses.
+- Resetting a course can delete progress, notes, questions, votes, podcast addresses and guest links.
 - Exports and deletions through the privacy tools of Moodle cover everything the plugin stores about a person. Chapters and
   other material of a teacher stay without the name.
 
@@ -210,4 +210,6 @@ used.
 | "This video has no transcript" | Whether captions were published to the channels in the settings |
 | An upload stays at "Waiting to be sent" | Whether cron runs. The task is `\mod_opencastvideo\task\send_upload`. |
 | A video is ready in Opencast, but not in Moodle | The task *Ask Opencast for new videos*, and the publication channels |
+| "Opencast cannot be reached right now", although the server runs | Its certificate. Moodle accepts only certificates that its server trusts. With a certificate authority of your own, name its file in `curl.cainfo` in `php.ini`. |
+| An upload waits while Opencast is away | Nothing. Moodle tries again for about two hours. |
 | A poll or a chapter does not appear | Reload the page. Both are loaded with it. |

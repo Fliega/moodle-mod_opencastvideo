@@ -101,8 +101,10 @@ final class pages_test extends testcase {
      */
     public function test_hub_total(): void {
         $this->activity();
-        $this->activity(['displaymode' => activity::MODE_SERIES]);
         $anna = $this->login('anna');
+        $data = (new hub($this->course, $anna))->export_for_template($GLOBALS['PAGE']->get_renderer('core'));
+        $this->assertStringStartsWith('1 video,', $data['total']);
+        $this->activity(['displaymode' => activity::MODE_SERIES]);
         $data = (new hub($this->course, $anna))->export_for_template($GLOBALS['PAGE']->get_renderer('core'));
         // The fourth video of the test server belongs to another series.
         $this->assertCount(2, $data['cards']);

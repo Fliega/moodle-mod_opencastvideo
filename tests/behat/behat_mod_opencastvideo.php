@@ -116,6 +116,17 @@ class behat_mod_opencastvideo extends behat_base {
     }
 
     /**
+     * Ends the session of a user, as after a long break.
+     *
+     * @When the session of :username ends during the video
+     * @param string $username
+     */
+    public function the_session_ends(string $username): void {
+        global $DB;
+        \core\session\manager::destroy_user_sessions($DB->get_field('user', 'id', ['username' => $username], MUST_EXIST));
+    }
+
+    /**
      * Opens the address in a field that is shown once, without a login.
      *
      * @When I open the address in :region without a login

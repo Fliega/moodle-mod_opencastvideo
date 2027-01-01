@@ -183,9 +183,11 @@ class enrichment {
                 self::TRANSLATION => vtt::build($provider->translate_cues($cues, $language)),
             };
             $fields = ['status' => self::READY, 'content' => fix_utf8($content)];
-        } catch (\moodle_exception $e) {
-            mtrace($e->getMessage() . ' ' . $e->debuginfo);
-            $fields = ['status' => self::FAILED, 'error' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            mtrace($e->getMessage() . ' ' . ($e->debuginfo ?? ''));
+            // Without an end the page would wait for this text for ever. An error in the code is nothing for the teacher.
+            $reason = $e instanceof \moodle_exception ? $e->getMessage() : get_string('error_aianswer', 'mod_opencastvideo');
+            $fields = ['status' => self::FAILED, 'error' => $reason];
         }
         $now = \core\di::get(\core\clock::class)->time();
         $DB->update_record('opencastvideo_aicache', ['id' => $id, 'timemodified' => $now] + $fields);

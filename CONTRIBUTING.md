@@ -31,6 +31,13 @@ vendor/bin/phpunit --testsuite mod_opencastvideo_testsuite
 php admin/tool/behat/cli/run.php --tags=@mod_opencastvideo
 ```
 
+The tests of the JavaScript need only Node 22.15 or newer, no Moodle and no other package. From the folder of the plugin, in a clone
+of the repository:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the cases to try by hand, the test data and the trial with 300 learners. Add a case for
 each new feature and each fixed bug.
 

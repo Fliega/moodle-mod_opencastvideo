@@ -126,6 +126,14 @@ export const highlight = (text, words) => {
 };
 
 /**
+ * Milliseconds in which a short message can be read.
+ *
+ * @param {string} text
+ * @returns {number}
+ */
+export const readingTime = (text) => Math.max(3500, 80 * text.length);
+
+/**
  * Setting of this browser. Private windows can refuse the storage.
  *
  * @param {string} name

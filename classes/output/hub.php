@@ -102,7 +102,7 @@ class hub implements \core\output\renderable, \core\output\templatable {
             'resume' => $latest ? self::resume($latest) : null,
             'podcast' => self::has_podcast($this->course, $this->userid) && !isguestuser($this->userid),
             'haspodcast' => tokens::has_podcast((int) $this->course->id, $this->userid),
-            'total' => get_string('hubtotal', 'mod_opencastvideo', [
+            'total' => get_string(count($lengths) === 1 ? 'hubtotal_one' : 'hubtotal', 'mod_opencastvideo', [
                 'videos' => count($lengths),
                 'length' => clock::length(array_sum($lengths)),
             ]),
